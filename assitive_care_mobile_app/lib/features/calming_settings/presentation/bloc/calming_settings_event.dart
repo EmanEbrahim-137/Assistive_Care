@@ -1,0 +1,40 @@
+part of 'calming_settings_bloc.dart';
+
+abstract class CalmingSettingsEvent extends Equatable {
+  const CalmingSettingsEvent();
+
+  @override
+  List<Object?> get props => [];
+}
+
+class CalmingSettingsLoadData extends CalmingSettingsEvent {
+  const CalmingSettingsLoadData();
+}
+
+class CalmingSettingsUpdate extends CalmingSettingsEvent {
+  final bool? enableSounds;
+  final bool? enableVibrations;
+  final bool? enableVisualAlerts;
+  final double? soundVolume;
+  final double? vibrationIntensity;
+  final bool? autoCalmingMode;
+
+  const CalmingSettingsUpdate({
+    this.enableSounds,
+    this.enableVibrations,
+    this.enableVisualAlerts,
+    this.soundVolume,
+    this.vibrationIntensity,
+    this.autoCalmingMode,
+  });
+
+  @override
+  List<Object?> get props => [
+        enableSounds,
+        enableVibrations,
+        enableVisualAlerts,
+        soundVolume,
+        vibrationIntensity,
+        autoCalmingMode,
+      ];
+}
