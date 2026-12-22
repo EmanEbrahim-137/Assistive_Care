@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/app_router.dart';
+import 'core/services/local_cache_service.dart';
 import 'features/home/presentation/bloc/home_bloc.dart';
 import 'features/monitoring/presentation/bloc/monitoring_bloc.dart';
 import 'features/alerts/presentation/bloc/alerts_bloc.dart';
@@ -13,7 +14,9 @@ import 'features/analytics/presentation/bloc/analytics_bloc.dart';
 import 'features/aac_cards/presentation/bloc/aac_cards_bloc.dart';
 import 'features/reports/presentation/bloc/reports_bloc.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await LocalCacheService().init();
   runApp(const AssistiveCareApp());
 }
 
@@ -45,7 +48,7 @@ class AssistiveCareApp extends StatelessWidget {
             child: child ?? const SizedBox.shrink(),
           );
         },
-        initialRoute: AppRouter.splash,
+        initialRoute: AppRouter.home,
         onGenerateRoute: AppRouter.generateRoute,
       ),
     );

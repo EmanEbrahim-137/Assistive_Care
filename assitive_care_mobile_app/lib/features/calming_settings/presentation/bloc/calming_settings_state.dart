@@ -22,6 +22,10 @@ class CalmingSettingsLoaded extends CalmingSettingsState {
   final double soundVolume;
   final double vibrationIntensity;
   final bool autoCalmingMode;
+  final String? audioRecordingName;
+  final bool isOffline;
+  final bool isStale;
+  final DateTime? lastUpdated;
 
   const CalmingSettingsLoaded({
     required this.enableSounds,
@@ -30,6 +34,10 @@ class CalmingSettingsLoaded extends CalmingSettingsState {
     required this.soundVolume,
     required this.vibrationIntensity,
     required this.autoCalmingMode,
+    this.audioRecordingName,
+    this.isOffline = false,
+    this.isStale = false,
+    this.lastUpdated,
   });
 
   CalmingSettingsLoaded copyWith({
@@ -39,6 +47,11 @@ class CalmingSettingsLoaded extends CalmingSettingsState {
     double? soundVolume,
     double? vibrationIntensity,
     bool? autoCalmingMode,
+    String? audioRecordingName,
+    bool clearAudioRecording = false,
+    bool? isOffline,
+    bool? isStale,
+    DateTime? lastUpdated,
   }) {
     return CalmingSettingsLoaded(
       enableSounds: enableSounds ?? this.enableSounds,
@@ -47,6 +60,12 @@ class CalmingSettingsLoaded extends CalmingSettingsState {
       soundVolume: soundVolume ?? this.soundVolume,
       vibrationIntensity: vibrationIntensity ?? this.vibrationIntensity,
       autoCalmingMode: autoCalmingMode ?? this.autoCalmingMode,
+      audioRecordingName: clearAudioRecording
+          ? null
+          : (audioRecordingName ?? this.audioRecordingName),
+      isOffline: isOffline ?? this.isOffline,
+      isStale: isStale ?? this.isStale,
+      lastUpdated: lastUpdated ?? this.lastUpdated,
     );
   }
 
@@ -58,6 +77,10 @@ class CalmingSettingsLoaded extends CalmingSettingsState {
         soundVolume,
         vibrationIntensity,
         autoCalmingMode,
+        audioRecordingName,
+        isOffline,
+        isStale,
+        lastUpdated,
       ];
 }
 

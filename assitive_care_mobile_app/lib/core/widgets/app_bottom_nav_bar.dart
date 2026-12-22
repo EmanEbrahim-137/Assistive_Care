@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../utils/app_router.dart';
 
-enum AppNavTab { home, monitoring, map, alerts, more }
+enum AppNavTab { home, monitoring, alerts }
 
 class AppBottomNavBar extends StatelessWidget {
   final AppNavTab currentTab;
@@ -29,24 +29,12 @@ class AppBottomNavBar extends StatelessWidget {
         activeIcon: Icons.monitor_heart,
         label: 'المتابعة',
       ),
-      const _NavItemData(
-        tab: AppNavTab.map,
-        icon: Icons.location_on_outlined,
-        activeIcon: Icons.location_on,
-        label: 'الخريطة',
-      ),
       _NavItemData(
         tab: AppNavTab.alerts,
         icon: Icons.notifications_none_rounded,
         activeIcon: Icons.notifications_rounded,
         label: 'التنبيهات',
         badgeCount: alertBadgeCount,
-      ),
-      const _NavItemData(
-        tab: AppNavTab.more,
-        icon: Icons.grid_view_outlined,
-        activeIcon: Icons.grid_view_rounded,
-        label: 'المزيد',
       ),
     ];
 
@@ -148,14 +136,8 @@ class AppBottomNavBar extends StatelessWidget {
       case AppNavTab.monitoring:
         Navigator.pushReplacementNamed(context, AppRouter.monitoring);
         break;
-      case AppNavTab.map:
-        Navigator.pushReplacementNamed(context, AppRouter.map);
-        break;
       case AppNavTab.alerts:
         Navigator.pushReplacementNamed(context, AppRouter.alerts);
-        break;
-      case AppNavTab.more:
-        Navigator.pushReplacementNamed(context, AppRouter.more);
         break;
     }
   }

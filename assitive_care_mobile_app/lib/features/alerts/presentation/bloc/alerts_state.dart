@@ -16,16 +16,30 @@ class AlertsLoading extends AlertsState {
 }
 
 class AlertsLoaded extends AlertsState {
-  final List<Alert> alerts;
+  final PaginatedResponse<Alert> response;
+  final List<Alert> allAlerts;
+  final bool isLoadingMore;
 
-  const AlertsLoaded({required this.alerts});
+  const AlertsLoaded({
+    required this.response,
+    required this.allAlerts,
+    this.isLoadingMore = false,
+  });
 
-  AlertsLoaded copyWith({List<Alert>? alerts}) {
-    return AlertsLoaded(alerts: alerts ?? this.alerts);
+  AlertsLoaded copyWith({
+    PaginatedResponse<Alert>? response,
+    List<Alert>? allAlerts,
+    bool? isLoadingMore,
+  }) {
+    return AlertsLoaded(
+      response: response ?? this.response,
+      allAlerts: allAlerts ?? this.allAlerts,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+    );
   }
 
   @override
-  List<Object?> get props => [alerts];
+  List<Object?> get props => [response, allAlerts, isLoadingMore];
 }
 
 class AlertsError extends AlertsState {

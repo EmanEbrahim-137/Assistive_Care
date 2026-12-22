@@ -361,9 +361,9 @@ class _HomeViewState extends State<HomeView> {
                 ),
               ),
               InkWell(
-                onTap: () {
-                  Navigator.pushNamed(context, AppRouter.medications);
-                },
+                // onTap: () {
+                //   Navigator.pushNamed(context, AppRouter.medications);
+                // },
                 borderRadius: BorderRadius.circular(8),
                 child: const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),

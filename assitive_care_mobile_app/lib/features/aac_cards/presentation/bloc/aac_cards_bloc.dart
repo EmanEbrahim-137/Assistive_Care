@@ -1,79 +1,120 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
+import '../../data/models/aac_card_model.dart';
+import '../../data/repositories/aac_cards_repository.dart';
+
+export '../../data/models/aac_card_model.dart';
 
 part 'aac_cards_event.dart';
 part 'aac_cards_state.dart';
 
+typedef AacCategory = AacCategoryModel;
+typedef AacCard = AacCardModel;
+
 class AacCardsBloc extends Bloc<AacCardsEvent, AacCardsState> {
-  AacCardsBloc() : super(AacCardsInitial()) {
+  final AacCardsRepository _repository;
+
+  AacCardsBloc({AacCardsRepository? repository})
+      : _repository = repository ?? AacCardsRepositoryImpl(),
+        super(const AacCardsInitial()) {
     on<AacCardsLoadData>(_onLoadData);
     on<AacCardsSelectCategory>(_onSelectCategory);
+    on<AacCardsToggleSelection>(_onToggleSelection);
+    on<AacCardsAddCard>(_onAddCard);
+    on<AacCardsDeleteCard>(_onDeleteCard);
+    on<AacCardsSyncToWatch>(_onSyncToWatch);
   }
 
   Future<void> _onLoadData(
     AacCardsLoadData event,
     Emitter<AacCardsState> emit,
   ) async {
-    emit(AacCardsLoading());
-    await Future.delayed(const Duration(milliseconds: 500));
-    emit(AacCardsLoaded(
-      categories: [
-        AacCategory(id: '1', name: 'المشاعر', iconName: 'emotions'),
-        AacCategory(id: '2', name: 'الطعام', iconName: 'food'),
-        AacCategory(id: '3', name: 'النشاط', iconName: 'activity'),
-        AacCategory(id: '4', name: 'الصحة', iconName: 'health'),
-      ],
-      cards: [
-        AacCard(id: '1', text: 'عايز أشرب', iconName: 'water', categoryId: '1'),
-        AacCard(id: '2', text: 'الحمام', iconName: 'bathroom', categoryId: '1'),
-        AacCard(id: '3', text: 'كفاية / وقف', iconName: 'stop', categoryId: '1'),
-        AacCard(id: '4', text: 'دوشة', iconName: 'noise', categoryId: '1'),
-        AacCard(id: '5', text: 'جعان', iconName: 'food', categoryId: '2'),
-        AacCard(id: '6', text: 'حضن', iconName: 'hug', categoryId: '1'),
-        AacCard(id: '7', text: 'عايز ألعب', iconName: 'play', categoryId: '3'),
-        AacCard(id: '8', text: 'بيوجعني', iconName: 'pain', categoryId: '4'),
-        AacCard(id: '9', text: 'تعبان', iconName: 'tired', categoryId: '4'),
-        AacCard(id: '10', text: 'لأ', iconName: 'no', categoryId: '1'),
-        AacCard(id: '11', text: 'أيوه', iconName: 'yes', categoryId: '1'),
-        AacCard(id: '12', text: 'عايز أروح', iconName: 'home', categoryId: '3'),
-      ],
-      selectedCategoryId: '1',
-    ));
-  }
-
-  Future<void> _onSelectCategory(
-    AacCardsSelectCategory event,
-    Emitter<AacCardsState> emit,
-  ) async {
-    if (state is AacCardsLoaded) {
-      final currentState = state as AacCardsLoaded;
-      emit(currentState.copyWith(selectedCategoryId: event.categoryId));
+    emit(const AacCardsLoading());
+    try {
+      final result = await _repository.fetchCards();
+      emit(AacCardsLoaded(
+        categories: result.data.categories,
+        cards: result.data.cards,
+        selectedCardIds: result.data.selectedIds,
+        selectedCategoryId: result.data.categories.isNotEmpty
+            ? result.data.categories.first.id
+            : 'cat_001',
+        isOffline: result.isOffline,
+        isStale: result.isStale,
+        lastUpdated: result.lastUpdated,
+      ));
+    } catch (e) {
+      emit(AacCardsError('تعذر تحميل كروت التواصل: $e'));
     }
   }
-}
 
-class AacCategory {
-  final String id;
-  final String name;
-  final String iconName;
+  void _onSelectCategory(
+    AacCardsSelectCategory event,
+    Emitter<AacCardsState> emit,
+  ) {
+    if (state is AacCardsLoaded) {
+      emit((state as AacCardsLoaded).copyWith(
+        selectedCategoryId: event.categoryId,
+      ));
+    }
+  }
 
-  AacCategory({
-    required this.id,
-    required this.name,
-    required this.iconName,
-  });
-}
+  void _onToggleSelection(
+    AacCardsToggleSelection event,
+    Emitter<AacCardsState> emit,
+  ) {
+    if (state is! AacCardsLoaded) return;
+    final current = state as AacCardsLoaded;
+    final nextSelected = List<String>.from(current.selectedCardIds);
+    if (nextSelected.contains(event.cardId)) {
+      nextSelected.remove(event.cardId);
+    } else if (nextSelected.length < 4) {
+      nextSelected.add(event.cardId);
+    } else {
+      return;
+    }
+    emit(current.copyWith(selectedCardIds: nextSelected, syncSuccess: false));
+  }
 
-class AacCard {
-  final String id;
-  final String text;
-  final String iconName;
-  final String categoryId;
+  Future<void> _onAddCard(
+    AacCardsAddCard event,
+    Emitter<AacCardsState> emit,
+  ) async {
+    if (state is! AacCardsLoaded) return;
+    final current = state as AacCardsLoaded;
+    final newCard = AacCardModel(
+      id: 'card_${DateTime.now().millisecondsSinceEpoch}',
+      text: event.text,
+      iconName: event.iconName,
+      categoryId: current.selectedCategoryId,
+      isCustom: true,
+    );
+    final saved = await _repository.addCard(newCard);
+    emit(current.copyWith(cards: [...current.cards, saved]));
+  }
 
-  AacCard({
-    required this.id,
-    required this.text,
-    required this.iconName,
-    required this.categoryId,
-  });
+  Future<void> _onDeleteCard(
+    AacCardsDeleteCard event,
+    Emitter<AacCardsState> emit,
+  ) async {
+    if (state is! AacCardsLoaded) return;
+    final current = state as AacCardsLoaded;
+    await _repository.deleteCard(event.cardId);
+    final nextCards =
+        current.cards.where((c) => c.id != event.cardId).toList();
+    final nextSelected =
+        current.selectedCardIds.where((id) => id != event.cardId).toList();
+    emit(current.copyWith(cards: nextCards, selectedCardIds: nextSelected));
+  }
+
+  Future<void> _onSyncToWatch(
+    AacCardsSyncToWatch event,
+    Emitter<AacCardsState> emit,
+  ) async {
+    if (state is! AacCardsLoaded) return;
+    final current = state as AacCardsLoaded;
+    emit(current.copyWith(isSyncing: true, syncSuccess: false));
+    await _repository.syncSelectedCards(current.selectedCardIds);
+    emit(current.copyWith(isSyncing: false, syncSuccess: true));
+  }
 }

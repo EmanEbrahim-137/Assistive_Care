@@ -1,5 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
+import '../../../../core/utils/paginated_response.dart';
+import '../../../../core/fixtures/alerts_fixture.dart';
 
 part 'alerts_event.dart';
 part 'alerts_state.dart';
@@ -7,6 +9,7 @@ part 'alerts_state.dart';
 class AlertsBloc extends Bloc<AlertsEvent, AlertsState> {
   AlertsBloc() : super(AlertsInitial()) {
     on<AlertsLoadData>(_onLoadData);
+    on<AlertsLoadMore>(_onLoadMore);
     on<AlertsDismiss>(_onDismiss);
     on<AlertsMarkAsRead>(_onMarkAsRead);
   }
@@ -17,66 +20,61 @@ class AlertsBloc extends Bloc<AlertsEvent, AlertsState> {
   ) async {
     emit(AlertsLoading());
     await Future.delayed(const Duration(milliseconds: 500));
+    
+    final allAlertsData = AlertsFixture.mockAlerts;
+    final allAlerts = allAlertsData.map((data) => Alert(
+      id: data['id'] as String,
+      title: data['title'] as String,
+      message: data['message'] as String,
+      time: data['time'] as String,
+      type: data['type'] as String,
+      isRead: data['isRead'] as bool,
+    )).toList();
+    
+    final pageSize = 10;
+    final firstPage = allAlerts.take(pageSize).toList();
+    
     emit(AlertsLoaded(
-      alerts: [
-        Alert(
-          id: '1',
-          title: 'توتر عالٍ — ضوضاء',
-          message:
-              'ضوضاء 78 dB مع ارتفاع التعرق العصبي GSR. السبب المتوقع: ضوضاء عالية.',
-          time: 'منذ ٤ دقائق',
-          type: 'warning',
-          isRead: false,
-        ),
-        Alert(
-          id: '2',
-          title: 'خروج من المنطقة الآمنة',
-          message: 'أحمد خرج من منطقة «المدرسة» الساعة 2:30 م.',
-          time: 'منذ ٥ دقائق',
-          type: 'critical',
-          isRead: false,
-        ),
-        Alert(
-          id: '3',
-          title: 'ارتفاع معدل ضربات القلب',
-          message: '115 نبضة/د أثناء الراحة لمدة 10 دقائق.',
-          time: 'منذ ٢٥ دقيقة',
-          type: 'warning',
-          isRead: false,
-        ),
-        Alert(
-          id: '4',
-          title: 'حركة متكررة ملحوظة',
-          message: 'رصد مستشعر IMU نمط حركة متكررة قبل وقت الفسحة.',
-          time: 'منذ ساعة',
-          type: 'warning',
-          isRead: true,
-        ),
-        Alert(
-          id: '5',
-          title: 'انخفاض تقلب النبض HRV',
-          message: 'وصل HRV إلى 38 ms مع إشارة مبكرة لانزعاج حسي.',
-          time: 'منذ ساعتين',
-          type: 'warning',
-          isRead: true,
-        ),
-        Alert(
-          id: '6',
-          title: 'ضغط كارت تواصل «دوشة»',
-          message: 'أحمد استخدم كارت التواصل «دوشة» من شاشة الساعة.',
-          time: 'منذ ٣ ساعات',
-          type: 'info',
-          isRead: true,
-        ),
-        Alert(
-          id: '7',
-          title: 'العودة إلى المنطقة الآمنة',
-          message: 'عاد أحمد داخل نطاق «المدرسة» بنجاح.',
-          time: 'منذ ٤ ساعات',
-          type: 'info',
-          isRead: true,
-        ),
-      ],
+      response: PaginatedResponse(
+        data: firstPage,
+        total: allAlerts.length,
+        page: 1,
+        pageSize: pageSize,
+      ),
+      allAlerts: allAlerts,
+    ));
+  }
+
+  Future<void> _onLoadMore(
+    AlertsLoadMore event,
+    Emitter<AlertsState> emit,
+  ) async {
+    if (state is! AlertsLoaded) return;
+    
+    final currentState = state as AlertsLoaded;
+    if (!currentState.response.hasMore) return;
+
+    emit(currentState.copyWith(isLoadingMore: true));
+
+    await Future.delayed(const Duration(milliseconds: 300));
+
+    final nextPage = currentState.response.page + 1;
+    final startIndex = (nextPage - 1) * currentState.response.pageSize;
+    final endIndex = startIndex + currentState.response.pageSize;
+    
+    final nextPageData = currentState.allAlerts.sublist(
+      startIndex,
+      endIndex.clamp(0, currentState.allAlerts.length),
+    );
+
+    final newResponse = currentState.response.copyWith(
+      data: [...currentState.response.data, ...nextPageData],
+      page: nextPage,
+    );
+
+    emit(currentState.copyWith(
+      response: newResponse,
+      isLoadingMore: false,
     ));
   }
 
@@ -86,9 +84,16 @@ class AlertsBloc extends Bloc<AlertsEvent, AlertsState> {
   ) async {
     if (state is AlertsLoaded) {
       final currentState = state as AlertsLoaded;
-      final updatedAlerts =
-          currentState.alerts.where((a) => a.id != event.alertId).toList();
-      emit(currentState.copyWith(alerts: updatedAlerts));
+      final updatedAllAlerts = currentState.allAlerts.where((a) => a.id != event.alertId).toList();
+      final updatedData = currentState.response.data.where((a) => a.id != event.alertId).toList();
+      
+      emit(currentState.copyWith(
+        allAlerts: updatedAllAlerts,
+        response: currentState.response.copyWith(
+          data: updatedData,
+          total: updatedAllAlerts.length,
+        ),
+      ));
     }
   }
 
@@ -98,13 +103,26 @@ class AlertsBloc extends Bloc<AlertsEvent, AlertsState> {
   ) async {
     if (state is AlertsLoaded) {
       final currentState = state as AlertsLoaded;
-      final updatedAlerts = currentState.alerts.map((a) {
+      final updatedAllAlerts = currentState.allAlerts.map((a) {
         if (a.id == event.alertId) {
           return a.copyWith(isRead: true);
         }
         return a;
       }).toList();
-      emit(currentState.copyWith(alerts: updatedAlerts));
+      
+      final updatedData = currentState.response.data.map((a) {
+        if (a.id == event.alertId) {
+          return a.copyWith(isRead: true);
+        }
+        return a;
+      }).toList();
+      
+      emit(currentState.copyWith(
+        allAlerts: updatedAllAlerts,
+        response: currentState.response.copyWith(
+          data: updatedData,
+        ),
+      ));
     }
   }
 }

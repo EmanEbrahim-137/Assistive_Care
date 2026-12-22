@@ -18,6 +18,8 @@ class CalmingSettingsUpdate extends CalmingSettingsEvent {
   final double? soundVolume;
   final double? vibrationIntensity;
   final bool? autoCalmingMode;
+  final String? audioRecordingName;
+  final bool clearAudioRecording;
 
   const CalmingSettingsUpdate({
     this.enableSounds,
@@ -26,6 +28,8 @@ class CalmingSettingsUpdate extends CalmingSettingsEvent {
     this.soundVolume,
     this.vibrationIntensity,
     this.autoCalmingMode,
+    this.audioRecordingName,
+    this.clearAudioRecording = false,
   });
 
   @override
@@ -36,5 +40,7 @@ class CalmingSettingsUpdate extends CalmingSettingsEvent {
         soundVolume,
         vibrationIntensity,
         autoCalmingMode,
+        audioRecordingName,
+        clearAudioRecording,
       ];
 }

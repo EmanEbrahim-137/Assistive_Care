@@ -16,7 +16,9 @@ class ActivityHealthLoading extends ActivityHealthState {
 }
 
 class ActivityHealthLoaded extends ActivityHealthState {
+  final String period;
   final int steps;
+  final int avgHeartRate;
   final int calories;
   final double distance;
   final int activeMinutes;
@@ -24,9 +26,15 @@ class ActivityHealthLoaded extends ActivityHealthState {
   final int waterIntake;
   final double temperature;
   final int oxygenLevel;
+  final List<double> weeklyMovement;
+  final bool isOffline;
+  final bool isStale;
+  final DateTime? lastUpdated;
 
   const ActivityHealthLoaded({
+    this.period = 'day',
     required this.steps,
+    this.avgHeartRate = 78,
     required this.calories,
     required this.distance,
     required this.activeMinutes,
@@ -34,11 +42,17 @@ class ActivityHealthLoaded extends ActivityHealthState {
     required this.waterIntake,
     required this.temperature,
     required this.oxygenLevel,
+    this.weeklyMovement = const [0.55, 0.65, 0.48, 0.78, 0.72, 0.88, 0.60],
+    this.isOffline = false,
+    this.isStale = false,
+    this.lastUpdated,
   });
 
   @override
   List<Object?> get props => [
+        period,
         steps,
+        avgHeartRate,
         calories,
         distance,
         activeMinutes,
@@ -46,6 +60,10 @@ class ActivityHealthLoaded extends ActivityHealthState {
         waterIntake,
         temperature,
         oxygenLevel,
+        weeklyMovement,
+        isOffline,
+        isStale,
+        lastUpdated,
       ];
 }
 

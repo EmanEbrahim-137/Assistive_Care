@@ -19,3 +19,38 @@ class AacCardsSelectCategory extends AacCardsEvent {
   @override
   List<Object?> get props => [categoryId];
 }
+
+class AacCardsToggleSelection extends AacCardsEvent {
+  final String cardId;
+
+  const AacCardsToggleSelection(this.cardId);
+
+  @override
+  List<Object?> get props => [cardId];
+}
+
+class AacCardsAddCard extends AacCardsEvent {
+  final String text;
+  final String iconName;
+
+  const AacCardsAddCard({
+    required this.text,
+    this.iconName = 'custom',
+  });
+
+  @override
+  List<Object?> get props => [text, iconName];
+}
+
+class AacCardsDeleteCard extends AacCardsEvent {
+  final String cardId;
+
+  const AacCardsDeleteCard(this.cardId);
+
+  @override
+  List<Object?> get props => [cardId];
+}
+
+class AacCardsSyncToWatch extends AacCardsEvent {
+  const AacCardsSyncToWatch();
+}

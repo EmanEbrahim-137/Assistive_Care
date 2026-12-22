@@ -5,6 +5,7 @@ import '../../../../core/constants/app_strings.dart';
 import '../../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../../../core/widgets/app_surface_card.dart';
 import '../../../../core/widgets/app_top_bar.dart';
+import '../../../../core/widgets/offline_stale_banner.dart';
 import '../bloc/activity_health_bloc.dart';
 
 class ActivityHealthPage extends StatelessWidget {
@@ -77,6 +78,14 @@ class _ActivityHealthViewState extends State<ActivityHealthView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          OfflineStaleBanner(
+            isOffline: state.isOffline,
+            isStale: state.isStale,
+            lastUpdated: state.lastUpdated,
+            onRetry: () => context
+                .read<ActivityHealthBloc>()
+                .add(const ActivityHealthLoadData()),
+          ),
           _buildPeriodSelector(),
           const SizedBox(height: 16),
           _buildMetricsGrid(state),
@@ -137,7 +146,13 @@ class _ActivityHealthViewState extends State<ActivityHealthView> {
           final isSelected = _selectedPeriod == index;
           return Expanded(
             child: InkWell(
-              onTap: () => setState(() => _selectedPeriod = index),
+              onTap: () {
+                setState(() => _selectedPeriod = index);
+                const periodKeys = ['day', 'week', 'month'];
+                context.read<ActivityHealthBloc>().add(
+                      ActivityHealthLoadData(period: periodKeys[index]),
+                    );
+              },
               borderRadius: BorderRadius.circular(10),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
