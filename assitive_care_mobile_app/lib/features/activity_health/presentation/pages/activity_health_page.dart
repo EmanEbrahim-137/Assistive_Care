@@ -24,7 +24,7 @@ class ActivityHealthView extends StatefulWidget {
   const ActivityHealthView({super.key});
 
   @override
-  State<ActivityHealthView> createState() => _ActivityHealthViewState();
+  State<ActivityHealthView> createState() => _ActivityHealthViewState();        
 }
 
 class _ActivityHealthViewState extends State<ActivityHealthView> {

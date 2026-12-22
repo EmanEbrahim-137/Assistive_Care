@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/app_router.dart';
 import '../../../../core/widgets/app_bottom_nav_bar.dart';
@@ -59,6 +60,35 @@ class MorePage extends StatelessWidget {
         iconColor: AppColors.secondary,
         route: AppRouter.calmingSettings,
       ),
+      const _MenuDestination(
+        title: "جهات الطوارئ",
+        subtitle: "الارقام اللي هتتبلغ في حالة الطوارئ",
+        icon: Icons.contact_phone_outlined,
+        tint: AppColors.amberSoft,
+        iconColor: AppColors.warning,
+        route: AppRouter.emergencyContacts,
+      ),
+      const _MenuDestination(
+        title: "الساعة الذكية", 
+        subtitle: "الحالة والبطارية واعدادات الحساسات", 
+        icon: Icons.watch_outlined, 
+        tint: AppColors.sageSurface, 
+        iconColor: AppColors.primary, 
+        route: AppRouter.smartWatch),
+      const _MenuDestination(
+        title: "ملف الطفل", 
+        subtitle: "بيانات أحمد والحساسية والاحتياجات الحسية", 
+        icon: Icons.child_care_outlined, 
+        tint: AppColors.sageSurface, 
+        iconColor: AppColors.primary, 
+        route: AppRouter.childProfile),
+      const _MenuDestination(
+        title: "المكتبة", 
+        subtitle: " كتب وأدلة متخصصة للأهل والمعلمين   ", 
+        icon: Icons.menu_book_outlined, 
+        tint: AppColors.sageSurface, 
+        iconColor: AppColors.primary, 
+        route: AppRouter.library),
     ];
 
     return Scaffold(
@@ -72,6 +102,8 @@ class MorePage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  _buildSosCard(context),
+                  const SizedBox(height: 14),
                   _buildDeviceSummaryCard(context),
                   const SizedBox(height: 18),
                   const Text(
@@ -98,6 +130,36 @@ class MorePage extends StatelessWidget {
       bottomNavigationBar: const AppBottomNavBar(
         currentTab: AppNavTab.more,
         alertBadgeCount: 3,
+      ),
+    );
+  }
+
+  Widget _buildSosCard(BuildContext context) {
+    return GestureDetector(
+      onTap: () {
+        Navigator.pushNamed(context, AppRouter.sos);
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: Color(0xFFFDECEC),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: Color(0xFFF5C6C6)),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.sos_rounded,color:Color(0xFFD64545),size: 26,),
+            SizedBox(width: 12,),
+            Expanded(child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text("Sos استعاثة", style: TextStyle(fontSize: 15,fontWeight: FontWeight.w700,color: Color(0xFFB33A3A))),
+                SizedBox(height: 2,),
+                Text('ارسال اشارة فورية لكل جهات الطوارئ',style: TextStyle(fontSize: 12.5,color:Color(0xFFB33A3A)),)
+              ],
+            ))
+          ],
+        ),
       ),
     );
   }

@@ -68,7 +68,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
 
     _navTimer = Timer(widget.navigationDelay, () {
       if (!mounted) return;
-      Navigator.pushReplacementNamed(context, AppRouter.home);
+      Navigator.pushReplacementNamed(context, AppRouter.login);
     });
   }
 
