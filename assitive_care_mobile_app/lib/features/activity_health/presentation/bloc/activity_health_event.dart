@@ -8,5 +8,16 @@ abstract class ActivityHealthEvent extends Equatable {
 }
 
 class ActivityHealthLoadData extends ActivityHealthEvent {
-  const ActivityHealthLoadData();
+  final String period;
+  final DateTime? fromDate;
+  final DateTime? toDate;
+
+  const ActivityHealthLoadData({
+    this.period = 'day',
+    this.fromDate,
+    this.toDate,
+  });
+
+  @override
+  List<Object?> get props => [period, fromDate, toDate];
 }

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../../../core/widgets/app_surface_card.dart';
 import '../../../../core/widgets/app_top_bar.dart';
+import '../../../../core/widgets/offline_stale_banner.dart';
 import '../bloc/reports_bloc.dart';
 
 class ReportsPage extends StatelessWidget {
@@ -13,7 +15,13 @@ class ReportsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => ReportsBloc()..add(const ReportsLoadData()),
+      create: (context) => ReportsBloc()
+        ..add(
+          ReportsLoadData(
+            fromDate: DateTime(2026, 12, 8),
+            toDate: DateTime(2026, 12, 14),
+          ),
+        ),
       child: const ReportsView(),
     );
   }
@@ -30,109 +38,20 @@ class _ReportsViewState extends State<ReportsView> {
   DateTime _fromDate = DateTime(2026, 12, 8);
   DateTime _toDate = DateTime(2026, 12, 14);
 
-  static final _seizureLogs = [
-    _SeizureLogRow(
-      dateObj: DateTime(2026, 12, 8),
-      date: '2026-12-08',
-      time: '10:40',
-      level: 'توتر عالٍ',
-      trigger: 'ضوضاء عالية',
-      pulse: '112',
-      noise: '79 dB',
-      duration: '4 د',
-    ),
-    _SeizureLogRow(
-      dateObj: DateTime(2026, 12, 9),
-      date: '2026-12-09',
-      time: '11:15',
-      level: 'مرتفع',
-      trigger: 'حركة متكررة',
-      pulse: '104',
-      noise: '66 dB',
-      duration: '3 د',
-    ),
-    _SeizureLogRow(
-      dateObj: DateTime(2026, 12, 10),
-      date: '2026-12-10',
-      time: '03:05',
-      level: 'توتر عالٍ',
-      trigger: 'ضوضاء عالية',
-      pulse: '118',
-      noise: '81 dB',
-      duration: '5 د',
-    ),
-    _SeizureLogRow(
-      dateObj: DateTime(2026, 12, 11),
-      date: '2026-12-11',
-      time: '12:20',
-      level: 'مرتفع',
-      trigger: 'توتر',
-      pulse: '101',
-      noise: '64 dB',
-      duration: '2 د',
-    ),
-    _SeizureLogRow(
-      dateObj: DateTime(2026, 12, 12),
-      date: '2026-12-12',
-      time: '09:50',
-      level: 'توتر عالٍ',
-      trigger: 'ضوضاء عالية',
-      pulse: '115',
-      noise: '76 dB',
-      duration: '4 د',
-    ),
-    _SeizureLogRow(
-      dateObj: DateTime(2026, 12, 13),
-      date: '2026-12-13',
-      time: '02:10',
-      level: 'مرتفع',
-      trigger: 'حركة متكررة',
-      pulse: '103',
-      noise: '62 dB',
-      duration: '3 د',
-    ),
-    _SeizureLogRow(
-      dateObj: DateTime(2026, 12, 13),
-      date: '2026-12-13',
-      time: '05:45',
-      level: 'توتر عالٍ',
-      trigger: 'ضوضاء عالية',
-      pulse: '114',
-      noise: '74 dB',
-      duration: '4 د',
-    ),
-    _SeizureLogRow(
-      dateObj: DateTime(2026, 12, 14),
-      date: '2026-12-14',
-      time: '11:05',
-      level: 'مرتفع',
-      trigger: 'تغيير روتين',
-      pulse: '99',
-      noise: '50 dB',
-      duration: '2 د',
-    ),
-  ];
-
-  List<_SeizureLogRow> get _filteredLogs {
-    return _seizureLogs.where((log) {
-      return !log.dateObj.isBefore(_fromDate) && !log.dateObj.isAfter(_toDate);
-    }).toList();
-  }
-
   String _formatDate(DateTime date) {
     final m = date.month.toString().padLeft(2, '0');
     final d = date.day.toString().padLeft(2, '0');
     return '$m/$d/${date.year}';
   }
 
-  Future<void> _pickDate(bool isFrom) async {
+  Future<void> _pickDate(BuildContext context, bool isFrom) async {
     final picked = await showDatePicker(
       context: context,
       initialDate: isFrom ? _fromDate : _toDate,
       firstDate: DateTime(2024),
       lastDate: DateTime(2028),
     );
-    if (picked != null) {
+    if (picked != null && context.mounted) {
       setState(() {
         if (isFrom) {
           _fromDate = picked;
@@ -140,6 +59,9 @@ class _ReportsViewState extends State<ReportsView> {
           _toDate = picked;
         }
       });
+      context.read<ReportsBloc>().add(
+        ReportsLoadData(fromDate: _fromDate, toDate: _toDate),
+      );
     }
   }
 
@@ -155,14 +77,26 @@ class _ReportsViewState extends State<ReportsView> {
             bellBadgeCount: 3,
           ),
           Expanded(
-            child: BlocBuilder<ReportsBloc, ReportsState>(
+            child: BlocConsumer<ReportsBloc, ReportsState>(
+              listener: (context, state) {
+                if (state is ReportsLoaded && state.lastExportedFile != null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'تم تجهيز الملف: ${state.lastExportedFile}',
+                      ),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                }
+              },
               builder: (context, state) {
                 if (state is ReportsLoading || state is ReportsGenerating) {
                   return const Center(
                     child: CircularProgressIndicator(color: AppColors.primary),
                   );
                 } else if (state is ReportsLoaded) {
-                  return _buildReportsContent(context);
+                  return _buildReportsContent(context, state);
                 } else if (state is ReportsError) {
                   return Center(
                     child: Text(
@@ -178,30 +112,43 @@ class _ReportsViewState extends State<ReportsView> {
         ],
       ),
       bottomNavigationBar: const AppBottomNavBar(
-        currentTab: AppNavTab.more,
+        currentTab: AppNavTab.home,
         alertBadgeCount: 3,
       ),
     );
   }
 
-  Widget _buildReportsContent(BuildContext context) {
-    final logs = _filteredLogs;
+  Widget _buildReportsContent(BuildContext context, ReportsLoaded state) {
+    final logs = state.seizureLogs;
     final highCount = logs.where((l) => l.level == 'توتر عالٍ').length;
+    final avgNoise = logs.isEmpty
+        ? '—'
+        : '${(logs.fold<int>(0, (s, l) => s + l.noiseDb) / logs.length).round()} dB';
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       child: Column(
         children: [
+          OfflineStaleBanner(
+            isOffline: state.isOffline,
+            isStale: state.isStale,
+            lastUpdated: state.lastUpdated,
+            onRetry: () => context.read<ReportsBloc>().add(
+              ReportsLoadData(fromDate: _fromDate, toDate: _toDate),
+            ),
+          ),
           _buildDateAndExportCard(context),
           const SizedBox(height: 14),
           _buildKpiGrid(
             totalCount: logs.length,
             highCount: highCount,
             topTrigger: logs.isEmpty ? '—' : 'ضوضاء',
-            avgNoise: logs.isEmpty ? '—' : '69 dB',
+            avgNoise: avgNoise,
           ),
           const SizedBox(height: 16),
-          _buildSeizureLogCard(logs),
+          _buildSeizureLogCard(context, logs),
+          const SizedBox(height: 16),
+          _buildReadyReportsSection(context, state.reports),
         ],
       ),
     );
@@ -219,7 +166,7 @@ class _ReportsViewState extends State<ReportsView> {
                 child: _buildDateField(
                   label: 'من',
                   value: _formatDate(_fromDate),
-                  onTap: () => _pickDate(true),
+                  onTap: () => _pickDate(context, true),
                 ),
               ),
               const SizedBox(width: 12),
@@ -227,7 +174,7 @@ class _ReportsViewState extends State<ReportsView> {
                 child: _buildDateField(
                   label: 'إلى',
                   value: _formatDate(_toDate),
-                  onTap: () => _pickDate(false),
+                  onTap: () => _pickDate(context, false),
                 ),
               ),
             ],
@@ -238,10 +185,11 @@ class _ReportsViewState extends State<ReportsView> {
               Expanded(
                 child: ElevatedButton.icon(
                   onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('جاري تجهيز تقرير PDF...'),
-                        behavior: SnackBarBehavior.floating,
+                    context.read<ReportsBloc>().add(
+                      ReportsExportFile(
+                        format: 'pdf',
+                        fromDate: _fromDate,
+                        toDate: _toDate,
                       ),
                     );
                   },
@@ -262,10 +210,11 @@ class _ReportsViewState extends State<ReportsView> {
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('جاري تصدير ملف CSV...'),
-                        behavior: SnackBarBehavior.floating,
+                    context.read<ReportsBloc>().add(
+                      ReportsExportFile(
+                        format: 'csv',
+                        fromDate: _fromDate,
+                        toDate: _toDate,
                       ),
                     );
                   },
@@ -395,7 +344,10 @@ class _ReportsViewState extends State<ReportsView> {
     );
   }
 
-  Widget _buildSeizureLogCard(List<_SeizureLogRow> logs) {
+  Widget _buildSeizureLogCard(
+    BuildContext context,
+    List<SeizureLogModel> logs,
+  ) {
     return AppSurfaceCard(
       borderRadius: 20,
       padding: const EdgeInsets.fromLTRB(14, 16, 14, 12),
@@ -412,7 +364,7 @@ class _ReportsViewState extends State<ReportsView> {
           ),
           const SizedBox(height: 12),
           if (logs.isEmpty)
-            _buildEmptyPeriodState()
+            _buildEmptyPeriodState(context)
           else
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -529,7 +481,7 @@ class _ReportsViewState extends State<ReportsView> {
     );
   }
 
-  Widget _buildEmptyPeriodState() {
+  Widget _buildEmptyPeriodState(BuildContext context) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
@@ -557,10 +509,7 @@ class _ReportsViewState extends State<ReportsView> {
           const SizedBox(height: 4),
           const Text(
             'جرّب اختيار نطاق تاريخ آخر لعرض السجل الكامل',
-            style: TextStyle(
-              fontSize: 12.5,
-              color: AppColors.textSecondary,
-            ),
+            style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
           ),
           const SizedBox(height: 12),
           TextButton(
@@ -569,6 +518,9 @@ class _ReportsViewState extends State<ReportsView> {
                 _fromDate = DateTime(2026, 12, 8);
                 _toDate = DateTime(2026, 12, 14);
               });
+              context.read<ReportsBloc>().add(
+                ReportsLoadData(fromDate: _fromDate, toDate: _toDate),
+              );
             },
             child: const Text('إعادة ضبط الفترة'),
           ),
@@ -577,7 +529,7 @@ class _ReportsViewState extends State<ReportsView> {
     );
   }
 
-  Widget _buildLogRow(_SeizureLogRow row) {
+  Widget _buildLogRow(SeizureLogModel row) {
     final isHigh = row.level == 'توتر عالٍ';
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
@@ -637,7 +589,7 @@ class _ReportsViewState extends State<ReportsView> {
           SizedBox(
             width: 56,
             child: Text(
-              row.pulse,
+              '${row.pulse}',
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 12.5,
@@ -649,7 +601,7 @@ class _ReportsViewState extends State<ReportsView> {
           SizedBox(
             width: 76,
             child: Text(
-              row.noise,
+              '${row.noiseDb} dB',
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 12.5,
@@ -672,26 +624,94 @@ class _ReportsViewState extends State<ReportsView> {
       ),
     );
   }
-}
 
-class _SeizureLogRow {
-  final DateTime dateObj;
-  final String date;
-  final String time;
-  final String level;
-  final String trigger;
-  final String pulse;
-  final String noise;
-  final String duration;
-
-  const _SeizureLogRow({
-    required this.dateObj,
-    required this.date,
-    required this.time,
-    required this.level,
-    required this.trigger,
-    required this.pulse,
-    required this.noise,
-    required this.duration,
-  });
+  Widget _buildReadyReportsSection(
+    BuildContext context,
+    List<ReportModel> reports,
+  ) {
+    return AppSurfaceCard(
+      borderRadius: 20,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'التقارير الجاهزة',
+            style: TextStyle(
+              fontSize: 16.5,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 10),
+          ...reports.map((report) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.background,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.dividerLight),
+                ),
+                child: Row(
+                  children: [
+                    const AppIconBadge(
+                      icon: Icons.summarize_outlined,
+                      backgroundColor: AppColors.sageSurface,
+                      iconColor: AppColors.primary,
+                      size: 36,
+                      iconSize: 18,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            report.title,
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          Text(
+                            _formatDate(report.date),
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () {
+                        context.read<ReportsBloc>().add(
+                          ReportsExportFile(
+                            format: 'pdf',
+                            fromDate: _fromDate,
+                            toDate: _toDate,
+                          ),
+                        );
+                      },
+                      icon: const Icon(
+                        Icons.download_rounded,
+                        color: AppColors.primary,
+                        size: 20,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
 }

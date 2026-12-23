@@ -1,11 +1,14 @@
 import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../../../core/widgets/app_surface_card.dart';
 import '../../../../core/widgets/app_top_bar.dart';
+import '../../../../core/widgets/offline_stale_banner.dart';
 import '../bloc/calming_settings_bloc.dart';
 
 class CalmingSettingsPage extends StatelessWidget {
@@ -29,7 +32,6 @@ class CalmingSettingsView extends StatefulWidget {
 }
 
 class _CalmingSettingsViewState extends State<CalmingSettingsView> {
-  String? _uploadedFileName;
   bool _isPreviewing = false;
 
   @override
@@ -67,7 +69,7 @@ class _CalmingSettingsViewState extends State<CalmingSettingsView> {
         ],
       ),
       bottomNavigationBar: const AppBottomNavBar(
-        currentTab: AppNavTab.more,
+        currentTab: AppNavTab.home,
         alertBadgeCount: 3,
       ),
     );
@@ -82,13 +84,21 @@ class _CalmingSettingsViewState extends State<CalmingSettingsView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          OfflineStaleBanner(
+            isOffline: state.isOffline,
+            isStale: state.isStale,
+            lastUpdated: state.lastUpdated,
+            onRetry: () => context.read<CalmingSettingsBloc>().add(
+              const CalmingSettingsLoadData(),
+            ),
+          ),
           _buildProtectionBanner(),
           const SizedBox(height: 16),
           _buildVibrationCard(context, state),
           const SizedBox(height: 14),
           _buildSoundCard(context, state),
           const SizedBox(height: 14),
-          _buildAudioRecordingCard(context),
+          _buildAudioRecordingCard(context, state),
         ],
       ),
     );
@@ -123,8 +133,7 @@ class _CalmingSettingsViewState extends State<CalmingSettingsView> {
                     ),
                   ),
                   TextSpan(
-                    text:
-                        'الاهتزاز والصوت ممكن يزعجوا الطفل الحساس حسيًّا، عشان كده الإعدادات دي OFF من الأول.',
+                    text: 'الاهتزاز والصوت ممكن يزعجوا الطفل الحساس حسيًّا، عشان كده الإعدادات دي OFF من الأول.',
                     style: TextStyle(color: AppColors.textSecondary),
                   ),
                 ],
@@ -213,8 +222,8 @@ class _CalmingSettingsViewState extends State<CalmingSettingsView> {
             value: state.enableVibrations,
             onChanged: (value) {
               context.read<CalmingSettingsBloc>().add(
-                    CalmingSettingsUpdate(enableVibrations: value),
-                  );
+                CalmingSettingsUpdate(enableVibrations: value),
+              );
             },
           ),
         ],
@@ -222,10 +231,7 @@ class _CalmingSettingsViewState extends State<CalmingSettingsView> {
     );
   }
 
-  Widget _buildSoundCard(
-    BuildContext context,
-    CalmingSettingsLoaded state,
-  ) {
+  Widget _buildSoundCard(BuildContext context, CalmingSettingsLoaded state) {
     final volumePct = (state.soundVolume * 100).round();
     return AppSurfaceCard(
       borderRadius: 18,
@@ -302,8 +308,8 @@ class _CalmingSettingsViewState extends State<CalmingSettingsView> {
                 value: state.enableSounds,
                 onChanged: (value) {
                   context.read<CalmingSettingsBloc>().add(
-                        CalmingSettingsUpdate(enableSounds: value),
-                      );
+                    CalmingSettingsUpdate(enableSounds: value),
+                  );
                 },
               ),
             ],
@@ -334,8 +340,8 @@ class _CalmingSettingsViewState extends State<CalmingSettingsView> {
               value: state.soundVolume,
               onChanged: (value) {
                 context.read<CalmingSettingsBloc>().add(
-                      CalmingSettingsUpdate(soundVolume: value),
-                    );
+                  CalmingSettingsUpdate(soundVolume: value),
+                );
               },
             ),
           ),
@@ -344,7 +350,12 @@ class _CalmingSettingsViewState extends State<CalmingSettingsView> {
     );
   }
 
-  Widget _buildAudioRecordingCard(BuildContext context) {
+  Widget _buildAudioRecordingCard(
+    BuildContext context,
+    CalmingSettingsLoaded state,
+  ) {
+    final uploadedName = state.audioRecordingName;
+
     return AppSurfaceCard(
       borderRadius: 18,
       padding: const EdgeInsets.all(16),
@@ -369,17 +380,19 @@ class _CalmingSettingsViewState extends State<CalmingSettingsView> {
             ),
           ),
           const SizedBox(height: 14),
-          if (_uploadedFileName == null)
+          if (uploadedName == null)
             InkWell(
               onTap: () {
-                setState(() {
-                  _uploadedFileName = 'صوت_الأم_مطمئن.mp3';
-                  _isPreviewing = false;
-                });
+                setState(() => _isPreviewing = false);
+                context.read<CalmingSettingsBloc>().add(
+                  const CalmingSettingsUpdate(
+                    audioRecordingName: 'صوت_الأم_مطمئن.mp3',
+                  ),
+                );
               },
               borderRadius: BorderRadius.circular(14),
               child: CustomPaint(
-                painter: _DashedBorderPainter(
+                painter: const _DashedBorderPainter(
                   color: AppColors.primaryLight,
                   borderRadius: 14,
                 ),
@@ -433,7 +446,7 @@ class _CalmingSettingsViewState extends State<CalmingSettingsView> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              _uploadedFileName!,
+                              uploadedName,
                               style: const TextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w700,
@@ -481,12 +494,17 @@ class _CalmingSettingsViewState extends State<CalmingSettingsView> {
                       Expanded(
                         child: OutlinedButton.icon(
                           onPressed: () {
-                            setState(() {
-                              _uploadedFileName = null;
-                              _isPreviewing = false;
-                            });
+                            setState(() => _isPreviewing = false);
+                            context.read<CalmingSettingsBloc>().add(
+                              const CalmingSettingsUpdate(
+                                clearAudioRecording: true,
+                              ),
+                            );
                           },
-                          icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                          icon: const Icon(
+                            Icons.delete_outline_rounded,
+                            size: 18,
+                          ),
                           label: const Text('حذف'),
                           style: OutlinedButton.styleFrom(
                             backgroundColor: AppColors.roseCardBg,
@@ -511,10 +529,7 @@ class _DashedBorderPainter extends CustomPainter {
   final Color color;
   final double borderRadius;
 
-  const _DashedBorderPainter({
-    required this.color,
-    required this.borderRadius,
-  });
+  const _DashedBorderPainter({required this.color, required this.borderRadius});
 
   @override
   void paint(Canvas canvas, Size size) {

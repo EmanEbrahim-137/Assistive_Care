@@ -1,6 +1,8 @@
 import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/utils/app_router.dart';
@@ -59,7 +61,7 @@ class AnalyticsView extends StatelessWidget {
         ],
       ),
       bottomNavigationBar: const AppBottomNavBar(
-        currentTab: AppNavTab.more,
+        currentTab: AppNavTab.home,
         alertBadgeCount: 3,
       ),
     );
@@ -132,7 +134,20 @@ class AnalyticsView extends StatelessWidget {
   }
 
   Widget _buildSeizureChartCard() {
-    const hours = ['8', '9', '10', '11', '12', '1', '2', '3', '4', '5', '6', '7'];
+    const hours = [
+      '8',
+      '9',
+      '10',
+      '11',
+      '12',
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+      '7',
+    ];
 
     return AppSurfaceCard(
       borderRadius: 20,
@@ -151,10 +166,7 @@ class AnalyticsView extends StatelessWidget {
           const SizedBox(height: 4),
           const Text(
             'اليوم • 3 نوبات',
-            style: TextStyle(
-              fontSize: 13,
-              color: AppColors.textSecondary,
-            ),
+            style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
           ),
           const SizedBox(height: 14),
           Stack(
@@ -162,9 +174,7 @@ class AnalyticsView extends StatelessWidget {
               SizedBox(
                 height: 140,
                 width: double.infinity,
-                child: CustomPaint(
-                  painter: _SeizureCorrelationChartPainter(),
-                ),
+                child: CustomPaint(painter: _SeizureCorrelationChartPainter()),
               ),
               const PositionedDirectional(
                 top: 34,
@@ -368,7 +378,8 @@ class AnalyticsView extends StatelessWidget {
 class _SeizureCorrelationChartPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final bandPaint = Paint()..color = AppColors.roseSoft.withValues(alpha: 0.7);
+    final bandPaint = Paint()
+      ..color = AppColors.roseSoft.withValues(alpha: 0.7);
     final bandWidth = size.width / 11;
     final bandIndices = [2.6, 3.65, 6.65];
     for (final idx in bandIndices) {
@@ -396,7 +407,18 @@ class _SeizureCorrelationChartPainter extends CustomPainter {
     );
 
     const noiseNormalized = [
-      0.34, 0.42, 0.52, 0.80, 0.76, 0.45, 0.38, 0.68, 0.48, 0.38, 0.36, 0.34
+      0.34,
+      0.42,
+      0.52,
+      0.80,
+      0.76,
+      0.45,
+      0.38,
+      0.68,
+      0.48,
+      0.38,
+      0.36,
+      0.34,
     ];
     final noisePath = Path();
     for (int i = 0; i < noiseNormalized.length; i++) {
@@ -418,7 +440,18 @@ class _SeizureCorrelationChartPainter extends CustomPainter {
     );
 
     const imuNormalized = [
-      0.16, 0.28, 0.38, 0.82, 0.66, 0.22, 0.14, 0.56, 0.28, 0.20, 0.16, 0.10
+      0.16,
+      0.28,
+      0.38,
+      0.82,
+      0.66,
+      0.22,
+      0.14,
+      0.56,
+      0.28,
+      0.20,
+      0.16,
+      0.10,
     ];
     final imuPath = Path();
     for (int i = 0; i < imuNormalized.length; i++) {

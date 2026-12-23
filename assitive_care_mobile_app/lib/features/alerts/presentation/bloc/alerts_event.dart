@@ -11,6 +11,10 @@ class AlertsLoadData extends AlertsEvent {
   const AlertsLoadData();
 }
 
+class AlertsLoadMore extends AlertsEvent {
+  const AlertsLoadMore();
+}
+
 class AlertsDismiss extends AlertsEvent {
   final String alertId;
 

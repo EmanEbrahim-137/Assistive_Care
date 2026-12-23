@@ -6,7 +6,9 @@ import '../../../../core/constants/app_strings.dart';
 import '../../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../../../core/widgets/app_surface_card.dart';
 import '../../../../core/widgets/app_top_bar.dart';
+import '../../../../core/widgets/offline_stale_banner.dart';
 import '../../../../core/widgets/stress_status_card.dart';
+import '../../data/models/vital_thresholds_model.dart';
 import '../bloc/monitoring_bloc.dart';
 
 class MonitoringPage extends StatelessWidget {
@@ -15,7 +17,9 @@ class MonitoringPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => MonitoringBloc()..add(const MonitoringLoadData()),
+      create: (context) => MonitoringBloc()
+        ..add(const MonitoringLoadData())
+        ..add(const MonitoringStartStream()),
       child: const MonitoringView(),
     );
   }
@@ -30,6 +34,93 @@ class MonitoringView extends StatefulWidget {
 
 class _MonitoringViewState extends State<MonitoringView> {
   StressLevel _stressLevel = StressLevel.high;
+
+  Future<void> _showThresholdsDialog(
+    BuildContext context,
+    VitalThresholdsModel current,
+  ) async {
+    final hrCtrl = TextEditingController(text: '${current.maxHeartRate}');
+    final hrvCtrl = TextEditingController(text: '${current.minHrvMs}');
+    final noiseCtrl = TextEditingController(text: '${current.maxNoiseDb}');
+    final gsrCtrl =
+        TextEditingController(text: '${current.maxGsrMicroSiemens}');
+
+    final updated = await showDialog<VitalThresholdsModel>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('تعديل حدود المؤشرات الحيوية'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: hrCtrl,
+                keyboardType: TextInputType.number,
+                decoration:
+                    const InputDecoration(labelText: 'أقصى نبض طبيعي (ن/د)'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: hrvCtrl,
+                keyboardType: TextInputType.number,
+                decoration:
+                    const InputDecoration(labelText: 'أدنى HRV طبيعي (ms)'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: gsrCtrl,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration:
+                    const InputDecoration(labelText: 'حد التعرق العصبي (µS)'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: noiseCtrl,
+                keyboardType: TextInputType.number,
+                decoration:
+                    const InputDecoration(labelText: 'حد الضوضاء (dB)'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx),
+            child: const Text('إلغاء'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(
+                dialogCtx,
+                current.copyWith(
+                  maxHeartRate:
+                      int.tryParse(hrCtrl.text) ?? current.maxHeartRate,
+                  minHrvMs: int.tryParse(hrvCtrl.text) ?? current.minHrvMs,
+                  maxGsrMicroSiemens:
+                      double.tryParse(gsrCtrl.text) ?? current.maxGsrMicroSiemens,
+                  maxNoiseDb:
+                      int.tryParse(noiseCtrl.text) ?? current.maxNoiseDb,
+                ),
+              );
+            },
+            child: const Text('حفظ'),
+          ),
+        ],
+      ),
+    );
+
+    hrCtrl.dispose();
+    hrvCtrl.dispose();
+    noiseCtrl.dispose();
+    gsrCtrl.dispose();
+
+    if (updated != null && context.mounted) {
+      context.read<MonitoringBloc>().add(MonitoringUpdateThresholds(updated));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +140,7 @@ class _MonitoringViewState extends State<MonitoringView> {
                     child: CircularProgressIndicator(color: AppColors.primary),
                   );
                 } else if (state is MonitoringLoaded) {
-                  return _buildMonitoringContent();
+                  return _buildMonitoringContent(context, state);
                 } else if (state is MonitoringError) {
                   return Center(
                     child: Text(
@@ -71,72 +162,113 @@ class _MonitoringViewState extends State<MonitoringView> {
     );
   }
 
-  Widget _buildMonitoringContent() {
+  Widget _buildMonitoringContent(
+    BuildContext context,
+    MonitoringLoaded state,
+  ) {
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          OfflineStaleBanner(
+            isOffline: state.isOffline,
+            isStale: state.isStale,
+            lastUpdated: state.lastUpdated,
+            onRetry: () =>
+                context.read<MonitoringBloc>().add(const MonitoringLoadData()),
+          ),
           StressStatusCard(
             level: _stressLevel,
             onChanged: (next) => setState(() => _stressLevel = next),
           ),
+          const SizedBox(height: 14),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Flexible(
+                child: Text(
+                  'قراءات المستشعرات',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: () =>
+                    _showThresholdsDialog(context, state.thresholds),
+                icon: const Icon(Icons.tune_rounded, size: 17),
+                label: const Text('حدود المؤشرات'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          _buildVitalsGrid(state),
           const SizedBox(height: 16),
-          _buildVitalsGrid(),
-          const SizedBox(height: 16),
-          _buildFooterNote(),
+          _buildFooterNote(state.thresholds),
         ],
       ),
     );
   }
 
-  Widget _buildVitalsGrid() {
+  Widget _buildVitalsGrid(MonitoringLoaded state) {
     final isHigh = _stressLevel == StressLevel.high;
     final isCalm = _stressLevel == StressLevel.calm;
+    final thresholds = state.thresholds;
+
+    final hrValue = isCalm ? 76 : (isHigh ? state.heartRate : 88);
+    final hrvValue = isCalm ? 58 : (isHigh ? state.hrvMs : 44);
+    final gsrValue = isCalm ? 2.4 : (isHigh ? state.gsrMicroSiemens : 4.8);
+    final noiseValue = isCalm ? 52 : (isHigh ? state.noiseDb : 68);
 
     final metrics = [
       _GaugeMetric(
         code: 'HR',
-        status: 'طبيعي',
-        isAlert: false,
-        value: isCalm ? '76' : (isHigh ? '96' : '88'),
-        progress: isCalm ? 0.50 : (isHigh ? 0.64 : 0.58),
+        status: hrValue > thresholds.maxHeartRate ? 'خارج المعدل' : 'طبيعي',
+        isAlert: hrValue > thresholds.maxHeartRate,
+        value: '$hrValue',
+        progress: (hrValue / 150).clamp(0.1, 1.0),
         label: 'النبض',
         unit: 'ن/د',
       ),
       _GaugeMetric(
         code: 'HRV',
-        status: isCalm ? 'طبيعي' : 'خارج المعدل',
-        isAlert: !isCalm,
-        value: isCalm ? '58' : (isHigh ? '38' : '44'),
-        progress: isCalm ? 0.62 : (isHigh ? 0.34 : 0.44),
+        status: hrvValue < thresholds.minHrvMs ? 'خارج المعدل' : 'طبيعي',
+        isAlert: hrvValue < thresholds.minHrvMs,
+        value: '$hrvValue',
+        progress: (hrvValue / 100).clamp(0.1, 1.0),
         label: 'تقلب النبض',
         unit: 'ms',
       ),
-      const _GaugeMetric(
+      _GaugeMetric(
         code: 'Skin Temp',
         status: 'طبيعي',
         isAlert: false,
-        value: '34.1',
+        value: state.temperature.toStringAsFixed(1),
         progress: 0.55,
         label: 'حرارة الجلد',
         unit: 'C°',
       ),
       _GaugeMetric(
         code: 'GSR',
-        status: isCalm ? 'طبيعي' : 'خارج المعدل',
-        isAlert: !isCalm,
-        value: isCalm ? '2.4' : (isHigh ? '6.8' : '4.8'),
-        progress: isCalm ? 0.35 : (isHigh ? 0.58 : 0.48),
+        status:
+            gsrValue > thresholds.maxGsrMicroSiemens ? 'خارج المعدل' : 'طبيعي',
+        isAlert: gsrValue > thresholds.maxGsrMicroSiemens,
+        value: gsrValue.toStringAsFixed(1),
+        progress: (gsrValue / 12).clamp(0.1, 1.0),
         label: 'التعرق العصبي',
         unit: 'µS',
       ),
       _GaugeMetric(
         code: 'Noise',
-        status: isCalm ? 'طبيعي' : 'خارج المعدل',
-        isAlert: !isCalm,
-        value: isCalm ? '52' : (isHigh ? '78' : '68'),
-        progress: isCalm ? 0.45 : (isHigh ? 0.76 : 0.64),
+        status: noiseValue > thresholds.maxNoiseDb ? 'خارج المعدل' : 'طبيعي',
+        isAlert: noiseValue > thresholds.maxNoiseDb,
+        value: '$noiseValue',
+        progress: (noiseValue / 100).clamp(0.1, 1.0),
         label: 'الضوضاء',
         unit: 'dB',
       ),
@@ -243,7 +375,7 @@ class _MonitoringViewState extends State<MonitoringView> {
     );
   }
 
-  Widget _buildFooterNote() {
+  Widget _buildFooterNote(VitalThresholdsModel thresholds) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
@@ -251,19 +383,19 @@ class _MonitoringViewState extends State<MonitoringView> {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.sageBorder),
       ),
-      child: const Row(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
+          const Icon(
             Icons.info_outline_rounded,
             color: AppColors.primary,
             size: 18,
           ),
-          SizedBox(width: 10),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'ملاحظة: يتم تحديث القراءات لحظيًا من ساعة CareWatch v2 وتُستخدم لمراقبة علامات التوتر المبكرة وليست بديلًا عن التقييم الطبي.',
-              style: TextStyle(
+              'ملاحظة: يتم تحديث القراءات لحظيًا من ساعة CareWatch v2 (حد الضوضاء الحالي ${thresholds.maxNoiseDb} dB وحد النبض ${thresholds.maxHeartRate} ن/د).',
+              style: const TextStyle(
                 fontSize: 12.5,
                 color: AppColors.textSecondary,
                 height: 1.45,

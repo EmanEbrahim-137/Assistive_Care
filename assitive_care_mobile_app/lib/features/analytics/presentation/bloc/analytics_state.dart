@@ -21,6 +21,11 @@ class AnalyticsLoaded extends AnalyticsState {
   final int healthScore;
   final int activityScore;
   final int sleepScore;
+  final int seizureCountToday;
+  final List<TriggerBreakdownModel> weeklyTriggers;
+  final bool isOffline;
+  final bool isStale;
+  final DateTime? lastUpdated;
 
   const AnalyticsLoaded({
     required this.weeklySteps,
@@ -28,6 +33,11 @@ class AnalyticsLoaded extends AnalyticsState {
     required this.healthScore,
     required this.activityScore,
     required this.sleepScore,
+    this.seizureCountToday = 3,
+    this.weeklyTriggers = const [],
+    this.isOffline = false,
+    this.isStale = false,
+    this.lastUpdated,
   });
 
   @override
@@ -37,6 +47,11 @@ class AnalyticsLoaded extends AnalyticsState {
         healthScore,
         activityScore,
         sleepScore,
+        seizureCountToday,
+        weeklyTriggers,
+        isOffline,
+        isStale,
+        lastUpdated,
       ];
 }
 

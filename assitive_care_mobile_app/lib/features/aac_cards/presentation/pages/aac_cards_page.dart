@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../../../core/widgets/app_surface_card.dart';
 import '../../../../core/widgets/app_top_bar.dart';
+import '../../../../core/widgets/offline_stale_banner.dart';
 import '../bloc/aac_cards_bloc.dart';
 
 class AacCardsPage extends StatelessWidget {
@@ -27,8 +29,6 @@ class AacCardsView extends StatefulWidget {
 }
 
 class _AacCardsViewState extends State<AacCardsView> {
-  final List<String> _selectedIds = ['1', '2', '3', '4'];
-  final List<AacCard> _customCards = [];
   int _watchCursorIndex = 0;
 
   String _getEmoji(String iconName) {
@@ -62,29 +62,7 @@ class _AacCardsViewState extends State<AacCardsView> {
     }
   }
 
-  void _toggleCard(AacCard card) {
-    setState(() {
-      if (_selectedIds.contains(card.id)) {
-        _selectedIds.remove(card.id);
-        if (_watchCursorIndex >= _selectedIds.length && _selectedIds.isNotEmpty) {
-          _watchCursorIndex = _selectedIds.length - 1;
-        } else if (_selectedIds.isEmpty) {
-          _watchCursorIndex = 0;
-        }
-      } else if (_selectedIds.length < 4) {
-        _selectedIds.add(card.id);
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('يمكن اختيار 4 كروت كحد أقصى لشاشة الساعة'),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
-    });
-  }
-
-  Future<void> _showAddCardDialog() async {
+  Future<void> _showAddCardDialog(BuildContext context) async {
     final controller = TextEditingController();
     final newText = await showDialog<String>(
       context: context,
@@ -110,17 +88,8 @@ class _AacCardsViewState extends State<AacCardsView> {
     );
     controller.dispose();
 
-    if (newText != null && newText.isNotEmpty) {
-      setState(() {
-        _customCards.add(
-          AacCard(
-            id: 'custom_${DateTime.now().millisecondsSinceEpoch}',
-            text: newText,
-            iconName: 'custom',
-            categoryId: '1',
-          ),
-        );
-      });
+    if (newText != null && newText.isNotEmpty && context.mounted) {
+      context.read<AacCardsBloc>().add(AacCardsAddCard(text: newText));
     }
   }
 
@@ -136,15 +105,27 @@ class _AacCardsViewState extends State<AacCardsView> {
             bellBadgeCount: 3,
           ),
           Expanded(
-            child: BlocBuilder<AacCardsBloc, AacCardsState>(
+            child: BlocConsumer<AacCardsBloc, AacCardsState>(
+              listener: (context, state) {
+                if (state is AacCardsLoaded && state.syncSuccess) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'تمت مزامنة ${state.selectedCards.length} كروت مع CareWatch v2 بنجاح',
+                      ),
+                      backgroundColor: AppColors.primary,
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                }
+              },
               builder: (context, state) {
                 if (state is AacCardsLoading) {
                   return const Center(
                     child: CircularProgressIndicator(color: AppColors.primary),
                   );
                 } else if (state is AacCardsLoaded) {
-                  final allCards = [...state.cards, ..._customCards];
-                  return _buildAacCardsContent(allCards);
+                  return _buildAacCardsContent(context, state);
                 } else if (state is AacCardsError) {
                   return Center(
                     child: Text(
@@ -160,22 +141,26 @@ class _AacCardsViewState extends State<AacCardsView> {
         ],
       ),
       bottomNavigationBar: const AppBottomNavBar(
-        currentTab: AppNavTab.more,
+        currentTab: AppNavTab.home,
         alertBadgeCount: 3,
       ),
     );
   }
 
-  Widget _buildAacCardsContent(List<AacCard> allCards) {
-    final selectedCards = _selectedIds
-        .map((id) => allCards.where((c) => c.id == id).firstOrNull)
-        .whereType<AacCard>()
-        .toList();
+  Widget _buildAacCardsContent(BuildContext context, AacCardsLoaded state) {
+    final selectedCards = state.selectedCards;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       child: Column(
         children: [
+          OfflineStaleBanner(
+            isOffline: state.isOffline,
+            isStale: state.isStale,
+            lastUpdated: state.lastUpdated,
+            onRetry: () =>
+                context.read<AacCardsBloc>().add(const AacCardsLoadData()),
+          ),
           AppSurfaceCard(
             borderRadius: 20,
             padding: const EdgeInsets.all(16),
@@ -194,7 +179,7 @@ class _AacCardsViewState extends State<AacCardsView> {
                       ),
                     ),
                     AppStatusBadge(
-                      label: '${_selectedIds.length}/4 مختار',
+                      label: '${state.selectedCardIds.length}/4 مختار',
                       backgroundColor: AppColors.mintSoft,
                       textColor: AppColors.mintText,
                       fontSize: 12,
@@ -215,15 +200,15 @@ class _AacCardsViewState extends State<AacCardsView> {
                     crossAxisSpacing: 10,
                     childAspectRatio: 0.94,
                   ),
-                  itemCount: allCards.length,
+                  itemCount: state.cards.length,
                   itemBuilder: (context, index) =>
-                      _buildAacTile(allCards[index]),
+                      _buildAacTile(context, state, state.cards[index]),
                 ),
                 const SizedBox(height: 14),
                 Align(
                   alignment: AlignmentDirectional.centerEnd,
                   child: OutlinedButton.icon(
-                    onPressed: _showAddCardDialog,
+                    onPressed: () => _showAddCardDialog(context),
                     icon: const Icon(Icons.add_rounded, size: 18),
                     label: const Text('كارت جديد'),
                     style: OutlinedButton.styleFrom(
@@ -248,18 +233,23 @@ class _AacCardsViewState extends State<AacCardsView> {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      'تمت مزامنة ${selectedCards.length} كروت مع CareWatch v2 بنجاح',
-                    ),
-                    backgroundColor: AppColors.primary,
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
-              },
-              icon: const Icon(Icons.watch_outlined, size: 19),
+              onPressed: state.isSyncing
+                  ? null
+                  : () {
+                      context.read<AacCardsBloc>().add(
+                        const AacCardsSyncToWatch(),
+                      );
+                    },
+              icon: state.isSyncing
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(Icons.watch_outlined, size: 19),
               label: const Text('مزامنة مع الساعة'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
@@ -276,12 +266,27 @@ class _AacCardsViewState extends State<AacCardsView> {
     );
   }
 
-  Widget _buildAacTile(AacCard card) {
-    final selectionIndex = _selectedIds.indexOf(card.id);
+  Widget _buildAacTile(
+    BuildContext context,
+    AacCardsLoaded state,
+    AacCardModel card,
+  ) {
+    final selectionIndex = state.selectedCardIds.indexOf(card.id);
     final isSelected = selectionIndex != -1;
 
     return InkWell(
-      onTap: () => _toggleCard(card),
+      onTap: () {
+        if (!isSelected && state.selectedCardIds.length >= 4) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('يمكن اختيار 4 كروت كحد أقصى لشاشة الساعة'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+          return;
+        }
+        context.read<AacCardsBloc>().add(AacCardsToggleSelection(card.id));
+      },
       borderRadius: BorderRadius.circular(14),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
@@ -349,10 +354,11 @@ class _AacCardsViewState extends State<AacCardsView> {
     );
   }
 
-  Widget _buildWatchPreviewCard(List<AacCard> selectedCards) {
+  Widget _buildWatchPreviewCard(List<AacCardModel> selectedCards) {
     final hasCards = selectedCards.isNotEmpty;
-    final activeIndex =
-        hasCards ? _watchCursorIndex.clamp(0, selectedCards.length - 1) : 0;
+    final activeIndex = hasCards
+        ? _watchCursorIndex.clamp(0, selectedCards.length - 1)
+        : 0;
     final activeCard = hasCards ? selectedCards[activeIndex] : null;
 
     return AppSurfaceCard(
@@ -446,7 +452,7 @@ class _AacCardsViewState extends State<AacCardsView> {
                           setState(() {
                             _watchCursorIndex =
                                 (activeIndex - 1 + selectedCards.length) %
-                                    selectedCards.length;
+                                selectedCards.length;
                           });
                         }
                       : null,

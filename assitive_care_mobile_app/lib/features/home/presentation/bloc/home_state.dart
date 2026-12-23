@@ -18,14 +18,29 @@ class HomeLoading extends HomeState {
 class HomeLoaded extends HomeState {
   final String userName;
   final DateTime todayDate;
+  final HomeSummaryModel? summary;
+  final bool isOffline;
+  final bool isStale;
+  final DateTime? lastUpdated;
 
   const HomeLoaded({
     required this.userName,
     required this.todayDate,
+    this.summary,
+    this.isOffline = false,
+    this.isStale = false,
+    this.lastUpdated,
   });
 
   @override
-  List<Object?> get props => [userName, todayDate];
+  List<Object?> get props => [
+        userName,
+        todayDate,
+        summary,
+        isOffline,
+        isStale,
+        lastUpdated,
+      ];
 }
 
 class HomeNavigating extends HomeState {

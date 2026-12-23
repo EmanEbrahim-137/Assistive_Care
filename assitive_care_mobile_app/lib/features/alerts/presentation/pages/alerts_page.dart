@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_strings.dart';
+import '../../../../core/utils/app_router.dart';
 import '../../../../core/widgets/app_bottom_nav_bar.dart';
-import '../../../../core/widgets/app_surface_card.dart';
-import '../../../../core/widgets/app_top_bar.dart';
 import '../bloc/alerts_bloc.dart';
 
 class AlertsPage extends StatelessWidget {
@@ -19,397 +17,197 @@ class AlertsPage extends StatelessWidget {
   }
 }
 
-class AlertsView extends StatefulWidget {
+class AlertsView extends StatelessWidget {
   const AlertsView({super.key});
-
-  @override
-  State<AlertsView> createState() => _AlertsViewState();
-}
-
-class _AlertsViewState extends State<AlertsView> {
-  final Map<String, _AlertFeedback> _feedbackMap = {};
-
-  static const _actualChildStates = [
-    'هادئ',
-    'متوتر',
-    'نوبة غضب',
-    'انزعاج حسي',
-    'إنذار خاطئ',
-  ];
-
-  int get _savedCount =>
-      _feedbackMap.values.where((f) => f.isSaved).length;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: Column(
-        children: [
-          const AppTopBar(
-            title: AppStrings.alertsTitle,
-            isAlertsScreen: true,
-            bellBadgeCount: 3,
+      appBar: AppBar(
+        backgroundColor: AppColors.surface,
+        elevation: 0,
+        title: const Text(
+          'التنبيهات',
+          style: TextStyle(color: AppColors.textPrimary),
+        ),
+        actions: [
+          const CircleAvatar(
+            radius: 20,
+            backgroundColor: AppColors.primary,
+            child: Icon(Icons.person, color: Colors.white, size: 20),
           ),
-          Expanded(
-            child: BlocBuilder<AlertsBloc, AlertsState>(
-              builder: (context, state) {
-                if (state is AlertsLoading) {
-                  return const Center(
-                    child: CircularProgressIndicator(color: AppColors.primary),
-                  );
-                } else if (state is AlertsLoaded) {
-                  return Column(
-                    children: [
-                      _buildLearningBanner(),
-                      Expanded(
-                        child: state.alerts.isEmpty
-                            ? _buildEmptyState()
-                            : _buildAlertsList(context, state.alerts),
-                      ),
-                    ],
-                  );
-                } else if (state is AlertsError) {
-                  return Center(
-                    child: Text(
-                      state.message,
-                      style: const TextStyle(color: AppColors.error),
-                    ),
-                  );
-                }
-                return const SizedBox.shrink();
-              },
-            ),
+          const SizedBox(width: 8),
+          IconButton(
+            icon: const Icon(Icons.notifications_outlined),
+            color: AppColors.textPrimary,
+            onPressed: () {},
           ),
         ],
       ),
-      bottomNavigationBar: const AppBottomNavBar(
-        currentTab: AppNavTab.alerts,
-        alertBadgeCount: 3,
-      ),
-    );
-  }
-
-  Widget _buildLearningBanner() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: AppColors.sageSurface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.sageBorder),
-        ),
-        child: Row(
-          children: [
-            const Icon(
-              Icons.psychology_outlined,
-              color: AppColors.primary,
-              size: 22,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'قيّم التنبيهات عشان النموذج يتعلم · $_savedCount تقييم محفوظ',
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: AppColors.textSecondary,
-                  fontWeight: FontWeight.w500,
+      body: BlocBuilder<AlertsBloc, AlertsState>(
+        builder: (context, state) {
+          if (state is AlertsLoading) {
+            return const Center(child: CircularProgressIndicator());
+          } else if (state is AlertsLoaded) {
+            return Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'قيم التنبيهات عشان النموذج يتعلم',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      Text(
+                        '${state.response.total} تقييم محفوظ',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
+                Expanded(
+                  child: state.response.data.isEmpty
+                      ? _buildEmptyState()
+                      : NotificationListener<ScrollNotification>(
+                          onNotification: (scrollInfo) {
+                            if (scrollInfo is ScrollEndNotification &&
+                                scrollInfo.metrics.pixels >=
+                                    scrollInfo.metrics.maxScrollExtent - 200 &&
+                                !state.isLoadingMore &&
+                                state.response.hasMore) {
+                              context.read<AlertsBloc>().add(const AlertsLoadMore());
+                            }
+                            return false;
+                          },
+                          child: ListView.separated(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            itemCount: state.response.data.length + (state.isLoadingMore ? 1 : 0),
+                            separatorBuilder: (context, index) => const SizedBox(height: 12),
+                            itemBuilder: (context, index) {
+                              if (index == state.response.data.length) {
+                                return const Center(
+                                  child: Padding(
+                                    padding: EdgeInsets.all(16),
+                                    child: CircularProgressIndicator(),
+                                  ),
+                                );
+                              }
+                              return _buildAlertCard(context, state.response.data[index]);
+                            },
+                          ),
+                        ),
+                ),
+              ],
+            );
+          } else if (state is AlertsError) {
+            return Center(
+              child: Text(
+                state.message,
+                style: const TextStyle(color: AppColors.error),
               ),
-            ),
-          ],
-        ),
+            );
+          }
+          return const SizedBox.shrink();
+        },
       ),
+      bottomNavigationBar: _buildBottomNavigationBar(context),
     );
   }
 
   Widget _buildEmptyState() {
-    return const Center(
+    return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
-            Icons.notifications_none_rounded,
-            size: 56,
+            Icons.notifications_none,
+            size: 64,
             color: AppColors.textSecondary,
           ),
-          SizedBox(height: 12),
-          Text(
-            'لا توجد تنبيهات حالياً',
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary,
-            ),
+          const SizedBox(height: 16),
+          const Text(
+            'لا توجد تنبيهات',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildAlertsList(BuildContext context, List<Alert> alerts) {
-    return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-      itemCount: alerts.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 14),
-      itemBuilder: (context, index) => _buildAlertCard(context, alerts[index]),
     );
   }
 
   Widget _buildAlertCard(BuildContext context, Alert alert) {
     final isCritical = alert.type == 'critical';
     final isWarning = alert.type == 'warning';
-    final iconBg = isCritical
-        ? AppColors.roseSoft
-        : (isWarning ? AppColors.amberSoft : AppColors.infoSoft);
-    final iconColor = isCritical
-        ? AppColors.error
-        : (isWarning ? AppColors.warning : AppColors.secondary);
-    final severityLabel =
-        isCritical ? 'حرج' : (isWarning ? 'تحذير' : 'معلومة');
+    final alertColor = isCritical ? AppColors.alertCritical : (isWarning ? AppColors.warning : AppColors.info);
 
-    final feedback = _feedbackMap[alert.id] ?? const _AlertFeedback();
-
-    return AppSurfaceCard(
-      borderRadius: 18,
-      borderColor: isCritical ? AppColors.roseBorder : null,
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AppIconBadge(
-                icon: _getAlertIcon(alert.type),
-                backgroundColor: iconBg,
-                iconColor: iconColor,
-                size: 42,
-                iconSize: 21,
-                borderRadius: 12,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          alert.title,
-                          style: const TextStyle(
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        AppStatusBadge(
-                          label: severityLabel,
-                          backgroundColor: iconBg,
-                          textColor: iconColor,
-                          fontSize: 11,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                        ),
-                        if (!alert.isRead)
-                          const AppStatusBadge(
-                            label: 'جديد',
-                            backgroundColor: AppColors.sageSurface,
-                            textColor: AppColors.primary,
-                            fontSize: 11,
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      alert.message,
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        color: AppColors.textSecondary,
-                        height: 1.4,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      alert.time,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textHint,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (feedback.isSaved)
-            _buildSavedFeedbackBox(alert.id, feedback)
-          else
-            _buildFeedbackPromptBox(context, alert.id, feedback),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFeedbackPromptBox(
-    BuildContext context,
-    String alertId,
-    _AlertFeedback feedback,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFEDF1F5),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'هل التنبيه دقيق؟',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ),
-              _buildFeedbackButton(
-                label: 'نعم',
-                icon: Icons.thumb_up_outlined,
-                isSelected: feedback.isAccurate == true,
-                selectedColor: AppColors.primary,
-                onTap: () {
-                  setState(() {
-                    _feedbackMap[alertId] = feedback.copyWith(
-                      isAccurate: true,
-                      isSaved: false,
-                    );
-                  });
-                  context.read<AlertsBloc>().add(AlertsMarkAsRead(alertId));
-                },
-              ),
-              const SizedBox(width: 8),
-              _buildFeedbackButton(
-                label: 'لا',
-                icon: Icons.thumb_down_outlined,
-                isSelected: feedback.isAccurate == false,
-                selectedColor: AppColors.error,
-                onTap: () {
-                  setState(() {
-                    _feedbackMap[alertId] = feedback.copyWith(
-                      isAccurate: false,
-                      isSaved: false,
-                    );
-                  });
-                  context.read<AlertsBloc>().add(AlertsMarkAsRead(alertId));
-                },
-              ),
-            ],
-          ),
-          if (feedback.isAccurate != null) ...[
-            const SizedBox(height: 10),
-            const Text(
-              'الحالة الفعلية للطفل:',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: _actualChildStates.map((childState) {
-                final isPicked = feedback.actualState == childState;
-                return InkWell(
-                  onTap: () {
-                    setState(() {
-                      _feedbackMap[alertId] = feedback.copyWith(
-                        actualState: childState,
-                        isSaved: true,
-                      );
-                    });
-                  },
-                  borderRadius: BorderRadius.circular(20),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 11,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isPicked ? AppColors.primary : AppColors.surface,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color:
-                            isPicked ? AppColors.primary : AppColors.divider,
-                      ),
-                    ),
-                    child: Text(
-                      childState,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: isPicked ? Colors.white : AppColors.textPrimary,
-                      ),
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSavedFeedbackBox(String alertId, _AlertFeedback feedback) {
-    final accuracyText = feedback.isAccurate == true ? 'نعم (دقيق)' : 'لا (غير دقيق)';
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppColors.sageSurface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.sageBorder),
-      ),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.check_circle_rounded,
-            color: AppColors.mintText,
-            size: 18,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return Card(
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                const Text(
-                  'شكرًا لتقييمك',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.mintText,
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: alertColor.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    _getAlertIcon(alert.type),
+                    color: alertColor,
+                    size: 24,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        alert.title,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        alert.message,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                if (isCritical)
+                  _buildAlertChip('حرج', AppColors.alertCritical),
+                if (isWarning)
+                  _buildAlertChip('تحذير', AppColors.warning),
+                _buildAlertChip('جديد', AppColors.primary),
+                const Spacer(),
                 Text(
-                  'التقييم: $accuracyText · الحالة: ${feedback.actualState ?? ''}',
+                  alert.time,
                   style: const TextStyle(
                     fontSize: 12,
                     color: AppColors.textSecondary,
@@ -417,69 +215,66 @@ class _AlertsViewState extends State<AlertsView> {
                 ),
               ],
             ),
-          ),
-          InkWell(
-            onTap: () {
-              setState(() {
-                _feedbackMap[alertId] = feedback.copyWith(isSaved: false);
-              });
-            },
-            borderRadius: BorderRadius.circular(8),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-              child: Text(
-                'تعديل',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primaryDark,
-                  decoration: TextDecoration.underline,
-                ),
+            const SizedBox(height: 12),
+            const Divider(),
+            const SizedBox(height: 12),
+            const Text(
+              'هل التنبيه دقيق؟',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
               ),
             ),
-          ),
-        ],
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      context.read<AlertsBloc>().add(AlertsMarkAsRead(alert.id));
+                    },
+                    icon: const Icon(Icons.thumb_up, size: 16),
+                    label: const Text('نعم'),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: AppColors.primary),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      context.read<AlertsBloc>().add(AlertsDismiss(alert.id));
+                    },
+                    icon: const Icon(Icons.thumb_down, size: 16),
+                    label: const Text('لا'),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: AppColors.textSecondary),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildFeedbackButton({
-    required String label,
-    required IconData icon,
-    required bool isSelected,
-    required Color selectedColor,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-        decoration: BoxDecoration(
-          color: isSelected ? selectedColor : AppColors.surface,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: isSelected ? selectedColor : AppColors.divider,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 15,
-              color: isSelected ? Colors.white : AppColors.textPrimary,
-            ),
-            const SizedBox(width: 5),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: isSelected ? Colors.white : AppColors.textPrimary,
-              ),
-            ),
-          ],
+  Widget _buildAlertChip(String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 12,
+          color: color,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );
@@ -488,35 +283,18 @@ class _AlertsViewState extends State<AlertsView> {
   IconData _getAlertIcon(String type) {
     switch (type) {
       case 'critical':
-        return Icons.location_off_outlined;
+        return Icons.location_off;
       case 'warning':
-        return Icons.volume_up_rounded;
+        return Icons.volume_up;
       default:
-        return Icons.monitor_heart_outlined;
+        return Icons.favorite;
     }
   }
-}
 
-class _AlertFeedback {
-  final bool? isAccurate;
-  final String? actualState;
-  final bool isSaved;
-
-  const _AlertFeedback({
-    this.isAccurate,
-    this.actualState,
-    this.isSaved = false,
-  });
-
-  _AlertFeedback copyWith({
-    bool? isAccurate,
-    String? actualState,
-    bool? isSaved,
-  }) {
-    return _AlertFeedback(
-      isAccurate: isAccurate ?? this.isAccurate,
-      actualState: actualState ?? this.actualState,
-      isSaved: isSaved ?? this.isSaved,
+  Widget _buildBottomNavigationBar(BuildContext context) {
+    return const AppBottomNavBar(
+      currentTab: AppNavTab.alerts,
+      alertBadgeCount: 3,
     );
   }
 }

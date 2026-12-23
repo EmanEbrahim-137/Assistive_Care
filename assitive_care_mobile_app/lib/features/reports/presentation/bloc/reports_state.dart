@@ -20,16 +20,59 @@ class ReportsGenerating extends ReportsState {
 }
 
 class ReportsLoaded extends ReportsState {
-  final List<Report> reports;
+  final List<ReportModel> reports;
+  final List<SeizureLogModel> seizureLogs;
+  final int page;
+  final bool hasMoreLogs;
+  final String? lastExportedFile;
+  final bool isOffline;
+  final bool isStale;
+  final DateTime? lastUpdated;
 
-  const ReportsLoaded({required this.reports});
+  const ReportsLoaded({
+    required this.reports,
+    this.seizureLogs = const [],
+    this.page = 1,
+    this.hasMoreLogs = false,
+    this.lastExportedFile,
+    this.isOffline = false,
+    this.isStale = false,
+    this.lastUpdated,
+  });
 
-  ReportsLoaded copyWith({List<Report>? reports}) {
-    return ReportsLoaded(reports: reports ?? this.reports);
+  ReportsLoaded copyWith({
+    List<ReportModel>? reports,
+    List<SeizureLogModel>? seizureLogs,
+    int? page,
+    bool? hasMoreLogs,
+    String? lastExportedFile,
+    bool? isOffline,
+    bool? isStale,
+    DateTime? lastUpdated,
+  }) {
+    return ReportsLoaded(
+      reports: reports ?? this.reports,
+      seizureLogs: seizureLogs ?? this.seizureLogs,
+      page: page ?? this.page,
+      hasMoreLogs: hasMoreLogs ?? this.hasMoreLogs,
+      lastExportedFile: lastExportedFile ?? this.lastExportedFile,
+      isOffline: isOffline ?? this.isOffline,
+      isStale: isStale ?? this.isStale,
+      lastUpdated: lastUpdated ?? this.lastUpdated,
+    );
   }
 
   @override
-  List<Object?> get props => [reports];
+  List<Object?> get props => [
+        reports,
+        seizureLogs,
+        page,
+        hasMoreLogs,
+        lastExportedFile,
+        isOffline,
+        isStale,
+        lastUpdated,
+      ];
 }
 
 class ReportsError extends ReportsState {
