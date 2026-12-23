@@ -89,6 +89,13 @@ class MorePage extends StatelessWidget {
         tint: AppColors.sageSurface, 
         iconColor: AppColors.primary, 
         route: AppRouter.library),
+      const _MenuDestination(
+        title: "الملف والاعدادات", 
+        subtitle: "بيانات مقدم الرعاية وإعدادات الحساب", 
+        icon: Icons.settings_outlined, 
+        tint: AppColors.sageSurface, 
+        iconColor: AppColors.primary, 
+        route: AppRouter.profileSettings),
     ];
 
     return Scaffold(

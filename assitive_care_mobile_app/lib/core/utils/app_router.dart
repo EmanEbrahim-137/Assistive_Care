@@ -2,10 +2,12 @@ import 'package:assitive_care_mobile_app/features/auth/presentation/pages/login_
 import 'package:assitive_care_mobile_app/features/child_profile/presentation/pages/child_profile_page.dart';
 import 'package:assitive_care_mobile_app/features/emergency_contacts/presentation/pages/emergency_contacts_page.dart';
 import 'package:assitive_care_mobile_app/features/library/presentation/pages/library_page.dart';
+import 'package:assitive_care_mobile_app/features/profile/presentation/pages/profile_settings_page.dart';
 import 'package:assitive_care_mobile_app/features/smart_watch/presentation/pages/smart_watch_page.dart';
 import 'package:assitive_care_mobile_app/features/sos/presentation/pages/sos_page.dart';
 import 'package:flutter/material.dart';
 
+import '../../features/auth/presentation/pages/sign_up_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/monitoring/presentation/pages/monitoring_page.dart';
@@ -29,6 +31,7 @@ class AppRouter {
   static const String childProfile = '/child-profile';
   static const String library = '/library';
   static const String profileSettings = '/profile-settings';
+  static const String signUp = '/signUp';
   static const String monitoring = '/monitoring';
   static const String map = '/map';
   static const String alerts = '/alerts';
@@ -61,6 +64,8 @@ class AppRouter {
         return MaterialPageRoute(builder: (_) => const LibraryPage());
       case profileSettings:
         return MaterialPageRoute(builder: (_) => const ProfileSettingsPage());
+      case signUp:
+        return MaterialPageRoute(builder: (_)=> SignupPage());
       case home:
         return PageRouteBuilder(
           pageBuilder: (_, _, _) => const HomePage(),
