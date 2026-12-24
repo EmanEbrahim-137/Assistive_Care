@@ -1,41 +1,54 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'emergency_contact.dart';
 
 /// بترجّع جهات اتصال الطوارئ.
-/// دلوقتي بترد ببيانات محلية، ولما الباك اند يجهز بنغيّر جوّاها بس.
+/// بتبدأ فاضية، واللي المستخدم بيضيفه هو اللي بيتحفظ على التليفون،
+/// فبيفضل موجود بعد ما التطبيق يتقفل.
+/// لما الباك اند يجهز بنغيّر جوّاها بس.
 class EmergencyContactsService {
-  final List<EmergencyContact> _contacts = [
-    const EmergencyContact(
-      id: '1',
-      name: 'سارة محمد',
-      relation: 'الأم',
-      phone: '0100 000 1111',
-    ),
-    const EmergencyContact(
-      id: '2',
-      name: 'محمد عبدالله',
-      relation: 'الأب',
-      phone: '0100 000 2222',
-    ),
-    const EmergencyContact(
-      id: '3',
-      name: 'د. خالد العتيبي',
-      relation: 'طبيب الأطفال',
-      phone: '0100 000 3333',
-    ),
-  ];
+  static const String _storageKey = 'emergency_contacts_v2';
 
   Future<List<EmergencyContact>> getContacts() async {
-    await Future.delayed(const Duration(milliseconds: 400));
-    return List.unmodifiable(_contacts);
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_storageKey);
+
+    if (raw == null) return const [];
+    try {
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      final contacts = decoded
+          .map((item) => EmergencyContact.fromJson(item as Map<String, dynamic>))
+          .toList();
+      return List.unmodifiable(contacts);
+    } catch (_) {
+      return const [];
+    }
   }
 
   Future<void> addContact(EmergencyContact contact) async {
-    await Future.delayed(const Duration(milliseconds: 300));
-    _contacts.add(contact);
+    final prefs = await SharedPreferences.getInstance();
+    final contacts = await getContacts();
+    await _save(prefs, [...contacts, contact]);
   }
 
   Future<void> deleteContact(String id) async {
-    await Future.delayed(const Duration(milliseconds: 300));
-    _contacts.removeWhere((c) => c.id == id);
+    final prefs = await SharedPreferences.getInstance();
+    final contacts = await getContacts();
+    await _save(
+      prefs,
+      contacts.where((contact) => contact.id != id).toList(),
+    );
+  }
+
+  Future<void> _save(
+    SharedPreferences prefs,
+    List<EmergencyContact> contacts,
+  ) async {
+    final raw = jsonEncode(
+      contacts.map((contact) => contact.toJson()).toList(),
+    );
+    await prefs.setString(_storageKey, raw);
   }
 }

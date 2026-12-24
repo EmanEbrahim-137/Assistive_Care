@@ -30,7 +30,6 @@ class HomeView extends StatefulWidget {
 
 class _HomeViewState extends State<HomeView> {
   StressLevel _stressLevel = StressLevel.high;
-  bool _sosTriggered = false;
 
   final List<_ScheduleEntry> _schedule = [
     _ScheduleEntry(name: 'فيتامين د', time: '8:00 ص', taken: false),
@@ -610,12 +609,13 @@ class _HomeViewState extends State<HomeView> {
     );
   }
 
-  Widget _buildEmergencyProtocolCard(BuildContext context) {
+    Widget _buildEmergencyProtocolCard(BuildContext context) {
     return AppSurfaceCard(
       color: AppColors.roseCardBg,
       borderColor: AppColors.roseBorder,
       borderRadius: 20,
       padding: const EdgeInsets.all(16),
+      onTap: () => Navigator.pushNamed(context, AppRouter.sos),
       child: Row(
         children: [
           const AppIconBadge(
@@ -652,24 +652,10 @@ class _HomeViewState extends State<HomeView> {
           const SizedBox(width: 8),
           ElevatedButton(
             onPressed: () {
-              setState(() => _sosTriggered = !_sosTriggered);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    _sosTriggered
-                        ? 'تم تفعيل نداء الطوارئ SOS وإخطار المشرفين'
-                        : 'تم إلغاء نداء الطوارئ SOS',
-                  ),
-                  backgroundColor: _sosTriggered
-                      ? AppColors.error
-                      : AppColors.primary,
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
+              Navigator.pushNamed(context, AppRouter.sos);
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor:
-                  _sosTriggered ? AppColors.primaryDark : AppColors.error,
+              backgroundColor: AppColors.error,
               foregroundColor: Colors.white,
               elevation: 0,
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
@@ -677,9 +663,9 @@ class _HomeViewState extends State<HomeView> {
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            child: Text(
-              _sosTriggered ? 'نشط' : 'SOS',
-              style: const TextStyle(
+            child: const Text(
+              'SOS',
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w800,
               ),

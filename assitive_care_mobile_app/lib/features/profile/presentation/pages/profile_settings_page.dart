@@ -60,7 +60,7 @@ class ProfileSettingsPage extends StatelessWidget {
                       context,
                       icon: Icons.medication_outlined,
                       title: 'جدول الأدوية',
-                      route: AppRouter.medications,
+                      route: AppRouter.assistantMedications,
                       primary: primary,
                     ),
                     _row(
@@ -95,7 +95,7 @@ class ProfileSettingsPage extends StatelessWidget {
                       context,
                       icon: Icons.map_outlined,
                       title: 'المناطق الآمنة',
-                      route: AppRouter.map,
+                      route: AppRouter.sos,
                       primary: primary,
                     ),
                     _row(

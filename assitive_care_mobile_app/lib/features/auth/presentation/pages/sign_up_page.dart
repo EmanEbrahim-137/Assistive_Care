@@ -76,12 +76,11 @@ class _SignupViewState extends State<SignupView> {
           builder: (context, state) {
             final isLoading = state is SignupLoading;
 
-            return SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 18, 24, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
+            return Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 18, 24, 0),
+                  child: Row(
                     children: [
                       if (Navigator.canPop(context))
                         IconButton(
@@ -102,89 +101,112 @@ class _SignupViewState extends State<SignupView> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
-                  const Text(
-                    'سجّل بياناتك عشان تبدأ متابعة أحمد.',
-                    style: TextStyle(fontSize: 13, color: Colors.black54),
-                  ),
-                  const SizedBox(height: 26),
-                  _field(
-                    controller: _nameController,
-                    hint: 'الاسم',
-                    icon: Icons.person_outline,
-                  ),
-                  const SizedBox(height: 14),
-                  _field(
-                    controller: _emailController,
-                    hint: 'البريد الإلكتروني',
-                    icon: Icons.mail_outline,
-                    keyboardType: TextInputType.emailAddress,
-                  ),
-                  const SizedBox(height: 14),
-                  _field(
-                    controller: _passwordController,
-                    hint: 'كلمة المرور',
-                    icon: Icons.lock_outline,
-                    obscure: _obscure,
-                    suffix: IconButton(
-                      icon: Icon(
-                        _obscure ? Icons.visibility_off : Icons.visibility,
-                        size: 20,
-                      ),
-                      onPressed: () => setState(() => _obscure = !_obscure),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  _field(
-                    controller: _confirmController,
-                    hint: 'تأكيد كلمة المرور',
-                    icon: Icons.lock_outline,
-                    obscure: _obscure,
-                  ),
-                  const SizedBox(height: 26),
-                  SizedBox(
-                    height: 54,
-                    child: ElevatedButton(
-                      onPressed: isLoading ? null : _submit,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: primary,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                ),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: constraints.maxHeight - 32,
                         ),
-                      ),
-                      child: isLoading
-                          ? const SizedBox(
-                              height: 22,
-                              width: 22,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Text(
-                              'إنشاء حساب',
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Text(
+                              'سجّل بياناتك عشان تبدأ متابعة أحمد.',
                               style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                                color: Colors.black54,
                               ),
                             ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: Text(
-                      'عندك حساب؟ سجّل دخول',
-                      style: TextStyle(
-                        color: primary,
-                        fontWeight: FontWeight.w600,
+                            const SizedBox(height: 26),
+                            _field(
+                              controller: _nameController,
+                              hint: 'الاسم',
+                              icon: Icons.person_outline,
+                            ),
+                            const SizedBox(height: 14),
+                            _field(
+                              controller: _emailController,
+                              hint: 'البريد الإلكتروني',
+                              icon: Icons.mail_outline,
+                              keyboardType: TextInputType.emailAddress,
+                            ),
+                            const SizedBox(height: 14),
+                            _field(
+                              controller: _passwordController,
+                              hint: 'كلمة المرور',
+                              icon: Icons.lock_outline,
+                              obscure: _obscure,
+                              suffix: IconButton(
+                                icon: Icon(
+                                  _obscure
+                                      ? Icons.visibility_off
+                                      : Icons.visibility,
+                                  size: 20,
+                                ),
+                                onPressed: () =>
+                                    setState(() => _obscure = !_obscure),
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            _field(
+                              controller: _confirmController,
+                              hint: 'تأكيد كلمة المرور',
+                              icon: Icons.lock_outline,
+                              obscure: _obscure,
+                            ),
+                            const SizedBox(height: 26),
+                            SizedBox(
+                              height: 54,
+                              child: ElevatedButton(
+                                onPressed: isLoading ? null : _submit,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: primary,
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                ),
+                                child: isLoading
+                                    ? const SizedBox(
+                                        height: 22,
+                                        width: 22,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : const Text(
+                                        'إنشاء حساب',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            TextButton(
+                              onPressed: () => Navigator.pop(context),
+                              child: Text(
+                                'عندك حساب؟ سجّل دخول',
+                                style: TextStyle(
+                                  color: primary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             );
           },
         ),

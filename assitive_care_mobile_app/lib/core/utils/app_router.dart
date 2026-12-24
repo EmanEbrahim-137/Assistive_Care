@@ -13,6 +13,7 @@ import '../../features/emergency_contacts/presentation/pages/emergency_contacts_
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/library/presentation/pages/library_page.dart';
 import '../../features/monitoring/presentation/pages/monitoring_page.dart';
+import '../../features/more/presentation/pages/more_page.dart';
 import '../../features/profile/presentation/pages/profile_settings_page.dart';
 import '../../features/reports/presentation/pages/reports_page.dart';
 import '../../features/smart_watch/presentation/pages/smart_watch_page.dart';
@@ -30,6 +31,7 @@ class AppRouter {
   static const String childProfile = '/child-profile';
   static const String library = '/library';
   static const String profileSettings = '/profile-settings';
+  static const String more = '/more';
   static const String monitoring = '/monitoring';
   static const String alerts = '/alerts';
   static const String activityHealth = '/activity-health';
@@ -67,6 +69,8 @@ class AppRouter {
         return MaterialPageRoute(builder: (_) => const LibraryPage());
       case profileSettings:
         return MaterialPageRoute(builder: (_) => const ProfileSettingsPage());
+      case more:
+        return MaterialPageRoute(builder: (_) => const MorePage());
       case monitoring:
         return MaterialPageRoute(builder: (_) => const MonitoringPage());
       case alerts:

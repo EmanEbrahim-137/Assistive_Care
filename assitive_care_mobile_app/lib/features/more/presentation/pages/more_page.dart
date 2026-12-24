@@ -109,7 +109,6 @@ class MorePage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildSosCard(context),
                   const SizedBox(height: 14),
                   _buildDeviceSummaryCard(context),
                   const SizedBox(height: 18),
@@ -137,36 +136,6 @@ class MorePage extends StatelessWidget {
       bottomNavigationBar: const AppBottomNavBar(
         currentTab: AppNavTab.more,
         alertBadgeCount: 3,
-      ),
-    );
-  }
-
-  Widget _buildSosCard(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        Navigator.pushNamed(context, AppRouter.sos);
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          color: Color(0xFFFDECEC),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: Color(0xFFF5C6C6)),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.sos_rounded,color:Color(0xFFD64545),size: 26,),
-            SizedBox(width: 12,),
-            Expanded(child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text("Sos استعاثة", style: TextStyle(fontSize: 15,fontWeight: FontWeight.w700,color: Color(0xFFB33A3A))),
-                SizedBox(height: 2,),
-                Text('ارسال اشارة فورية لكل جهات الطوارئ',style: TextStyle(fontSize: 12.5,color:Color(0xFFB33A3A)),)
-              ],
-            ))
-          ],
-        ),
       ),
     );
   }

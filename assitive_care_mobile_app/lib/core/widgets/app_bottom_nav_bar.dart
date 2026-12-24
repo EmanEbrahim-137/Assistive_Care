@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../utils/app_router.dart';
 
-enum AppNavTab { home, monitoring, alerts }
+enum AppNavTab { home, monitoring, alerts, more }
 
 class AppBottomNavBar extends StatelessWidget {
   final AppNavTab currentTab;
@@ -35,6 +35,12 @@ class AppBottomNavBar extends StatelessWidget {
         activeIcon: Icons.notifications_rounded,
         label: 'التنبيهات',
         badgeCount: alertBadgeCount,
+      ),
+      const _NavItemData(
+        tab: AppNavTab.more,
+        icon: Icons.more_horiz_rounded,
+        activeIcon: Icons.more_horiz_rounded,
+        label: 'المزيد',
       ),
     ];
 
@@ -138,6 +144,9 @@ class AppBottomNavBar extends StatelessWidget {
         break;
       case AppNavTab.alerts:
         Navigator.pushReplacementNamed(context, AppRouter.alerts);
+        break;
+      case AppNavTab.more:
+        Navigator.pushReplacementNamed(context, AppRouter.more);
         break;
     }
   }

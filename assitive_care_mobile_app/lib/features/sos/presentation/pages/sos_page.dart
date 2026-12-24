@@ -296,12 +296,13 @@ class SosView extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             const Text(
-              'تم إرسال إشارة الاستغاثة',
+              'الرسالة جاهزة في تطبيق الرسائل',
+              textAlign: TextAlign.center,
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 6),
             const Text(
-              'تم إبلاغ جهات الطوارئ وتحديث الموقع.',
+              'كل الأرقام المسجلة اتجمعوا في رسالة واحدة. تقدري كمان تبعتيها على واتساب.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 13, color: Colors.black54),
             ),
@@ -309,12 +310,33 @@ class SosView extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               height: 50,
-              child: ElevatedButton(
-                onPressed: () => Navigator.pop(context),
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  context.read<SosBloc>().sendWhatsAppNow();
+                },
+                icon: const Icon(Icons.chat_bubble_outline, size: 20),
+                label: const Text(
+                  'إرسال على واتساب كمان',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: primary,
+                  backgroundColor: const Color(0xFF25D366),
                   foregroundColor: Colors.white,
                   elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: OutlinedButton(
+                onPressed: () => Navigator.pop(context),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.black54,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
