@@ -48,7 +48,7 @@ class AssistiveCareApp extends StatelessWidget {
             child: child ?? const SizedBox.shrink(),
           );
         },
-        initialRoute: AppRouter.home,
+        initialRoute: AppRouter.splash,
         onGenerateRoute: AppRouter.generateRoute,
       ),
     );
